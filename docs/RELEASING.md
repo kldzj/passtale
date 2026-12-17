@@ -79,7 +79,7 @@ A retired key keeps its line with `valid-before`, so the tags it signed earlier 
 
 Anyone can check a downloaded `passtale-1.2.3.html` before opening it. Each check is independent; the later ones need more tools and give more assurance.
 
-1. **Digest.** Download `SHA256SUMS` from the same release and run `sha256sum -c SHA256SUMS` (Linux) or `shasum -a 256 -c SHA256SUMS` (macOS). This catches a damaged or swapped download, but both files come from GitHub.
+1. **Digest.** Download `SHA256SUMS` from the same release and run `sha256sum -c SHA256SUMS` (Linux) or `shasum -a 256 -c SHA256SUMS` (macOS). This catches a damaged or swapped download, but both files come from GitHub. For a source outside GitHub and Cloudflare, compare the digest with the post for that release on X by [@k1dzj](https://x.com/k1dzj) (with the digit one, not the letter l).
 
 2. **Signed tag.** In a clone of the repository, check the tag against the keys on `main`:
 
