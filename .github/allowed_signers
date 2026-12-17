@@ -1,0 +1,20 @@
+# Keys allowed to sign PassTale release tags, in the allowed signers format of
+# ssh-keygen(1). Each key lives on its own hardware security key and needs that
+# device, its PIN and a touch for every signature. scripts/verify-tag.ts reads
+# this file from the main branch, never from the tagged commit.
+#
+# Whoever can change this file on main can sign releases, so a change to it is
+# reviewed like a change to the release workflow. docs/RELEASING.md lists the
+# fingerprints.
+
+# Key 1: SHA256:O6BjIDKoJ7XYBnUhsIRd+GUcJ24fnE/6giYAonz1hJs
+7687617+kldzj@users.noreply.github.com namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIAOC1z0FUR2QBCDbtcqMxH0T+ooe2unmeOefVWNIGceDAAAAEXNzaDprbGR6ai1yZWxlYXNl
+
+# Key 2: SHA256:s9GxfvS3PqqEF/8jBSr/rX0MrcVmFaxjjJ2seywB5ik
+7687617+kldzj@users.noreply.github.com namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAICUhGPuR5idJlXISAHJaH6rMZRMoWcsk8cLQcw4+32MEAAAAEXNzaDprbGR6ai1yZWxlYXNl
+
+# Key 3: SHA256:/Hza/3PtCREEyCaG24QoBCuGUQrB8d67OFV0ttk0nj0
+7687617+kldzj@users.noreply.github.com namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIGvRVwpfNhnScEeEqVZj3+mKANxVGmNlOK/iGLj0RXO1AAAAEXNzaDprbGR6ai1yZWxlYXNl
+
+# Key 4: SHA256:f76OVZPFK8WRD4rdrBmYMDfgzR9Aqr5i5LRE8BdTxbg
+7687617+kldzj@users.noreply.github.com namespaces="git" sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAICsa5pB43ehbtVgQQsE8gZ39MxHL7C1v2uiCeC+RWJQBAAAAEXNzaDprbGR6ai1yZWxlYXNl

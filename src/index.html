@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <!-- csp -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Generate a strong passphrase or password on your device. Learn it with a private memory trail and typing practice, even offline."
+    />
+    <title>PassTale — Password generator &amp; practice</title>
+    <!-- favicon -->
+    <!-- styles -->
+  </head>
+  <body>
+    <!-- icons -->
+    <!-- landscape -->
+    <div id="fallback">
+      <strong>PassTale</strong>
+      <!-- fallback -->
+    </div>
+    <div id="app" hidden>
+      <header class="topbar">
+        <div class="brand" translate="no">
+          <svg viewBox="0 0 52 44" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M1 38 19 5a4 4 0 0 1 7 0l8 14 3-5a3 3 0 0 1 5 0l10 24H30c-14-7 11-11-7-21 7 8-20 12-10 21z"
+            />
+            <circle cx="40" cy="5.6" r="5.5" fill="#efac4b" />
+          </svg>
+          PassTale
+        </div>
+        <div class="tools">
+          <button id="security" class="quiet" data-label="security" aria-haspopup="dialog">
+            {{icon:security}} <span data-text="security"></span>
+          </button>
+          <button id="offline" class="quiet" data-label="offline" aria-haspopup="dialog">
+            {{icon:download}} <span class="long" data-text="offline"></span
+            ><span class="short" data-text="offlineShort"></span>
+          </button>
+          <!-- A new tab, so following it never takes the page and its password away. -->
+          <a
+            id="source"
+            class="quiet"
+            href="https://github.com/kldzj/passtale"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-label="sourceCode"
+            >{{icon:github}} <span translate="no">GitHub</span></a
+          >
+          <span class="divider" aria-hidden="true"></span>
+          <label class="locale quiet">
+            {{icon:globe}} <span id="locale-code"></span> {{icon:down}}
+            <select id="locale" data-label="language" autocomplete="off"></select>
+          </label>
+          <button id="motion" class="quiet icon-button">{{icon:pause}}</button>
+          <button id="theme" class="quiet icon-button">{{icon:moon}}</button>
+        </div>
+      </header>
+
+      <main>
+        <div class="hero">
+          <h1 id="heading" tabindex="-1"></h1>
+          <p id="subtitle"></p>
+        </div>
+        <div class="sheet">
+          <div class="sheet-body">
+            <div class="mode-switch" id="modes" role="group" data-label="generatorType">
+              <button id="phrase" aria-pressed="true">
+                {{icon:phrase}} <span data-text="phrase"></span>
+              </button>
+              <button id="password" aria-pressed="false">
+                {{icon:password}} <span data-text="password"></span>
+              </button>
+            </div>
+
+            <div id="practice-nav" hidden>
+              <button id="back" class="quiet">{{icon:back}} <span data-text="back"></span></button>
+              <span id="progress"></span>
+            </div>
+
+            <section id="result">
+              <div class="output-row">
+                <div id="value" tabindex="-1" class="secret" dir="ltr" translate="no"></div>
+                <button id="reveal" class="quiet icon-button">{{icon:eye}}</button>
+              </div>
+              <p id="away" class="notice" hidden>
+                {{icon:eye-off}} <span></span>
+                <button id="away-show" class="quiet" data-text="showAway"></button>
+              </p>
+              <div id="properties">
+                <button id="strength" class="quiet" aria-haspopup="dialog">
+                  <span class="signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                  <span class="reading">
+                    <span id="rating"></span>
+                    <span class="figure">
+                      <span class="dot" aria-hidden="true"></span>
+                      <span id="bits"></span>
+                      {{icon:info}}
+                    </span>
+                  </span>
+                </button>
+                <span class="meta">
+                  <span id="characters"></span>
+                  <button id="undo" class="quiet" hidden>
+                    {{icon:undo}} <span data-text="undo"></span>
+                  </button>
+                </span>
+              </div>
+            </section>
+
+            <div id="generator">
+              <div class="options">
+                <div class="field">
+                  <label for="count" id="count-label" data-text="words"></label>
+                  <div class="stepper box">
+                    <button class="quiet icon-button" id="decrement">{{icon:minus}}</button>
+                    <select id="count" dir="ltr" autocomplete="off"></select>
+                    <button class="quiet icon-button" id="increment">{{icon:plus}}</button>
+                  </div>
+                </div>
+                <div id="separator-field" class="field">
+                  <label for="separator" data-text="separator"></label>
+                  <div class="box choose">
+                    <select id="separator" autocomplete="off">
+                      <option value="hyphen" data-text="hyphen"></option>
+                      <option value="period" data-text="period"></option>
+                      <option value="underscore" data-text="underscore"></option>
+                      <option value="bang" data-text="bang"></option>
+                      <option value="space" data-text="space"></option>
+                      <option value="mixed" data-text="mixed"></option>
+                    </select>
+                    {{icon:down}}
+                  </div>
+                </div>
+                <div id="dictionary-field" class="field">
+                  <label for="dictionary" data-text="dictionary"></label>
+                  <div class="box choose">
+                    <select id="dictionary" autocomplete="off"></select>
+                    {{icon:down}}
+                  </div>
+                </div>
+                <!-- The spelling rule of a list that has one, in parts from the catalog. -->
+                <p id="dictionary-note" class="hint" hidden></p>
+                <div id="strict-field" class="check">
+                  <input
+                    type="checkbox"
+                    id="strict"
+                    autocomplete="off"
+                    aria-describedby="strict-note"
+                  />
+                  <label for="strict" data-text="strict"></label>
+                  <!-- Each sentence stays whole where it fits, so a narrow screen breaks between them. -->
+                  <span id="strict-note" class="hint"
+                    ><span data-text="strictWhen"></span> <span data-text="strictStrength"></span
+                  ></span>
+                </div>
+                <div id="group-field" class="field" hidden>
+                  <span id="include" data-text="include"></span>
+                  <div id="groups" role="group" aria-labelledby="include">
+                    <button data-group="lower" data-label="lower">a–z</button>
+                    <button data-group="upper" data-label="upper">A–Z</button>
+                    <button data-group="digits" data-label="digits">0–9</button>
+                    <button data-group="symbols" data-label="symbols">!@#</button>
+                  </div>
+                </div>
+              </div>
+              <p id="policy-note" class="feedback" hidden></p>
+              <div class="actions">
+                <button class="button secondary" id="regenerate">
+                  {{icon:regen}} <span data-text="regenerate"></span>
+                </button>
+                <button class="button primary" id="copy">{{icon:copy}} <span></span></button>
+              </div>
+              <div id="copy-fallback" hidden>
+                <p id="copy-error" class="feedback error" role="alert"></p>
+                <button class="quiet" id="select-copy" data-text="selectText"></button>
+              </div>
+            </div>
+
+            <section id="study" hidden>
+              <div id="study-heading" class="study-heading">
+                <h2 id="story-heading"></h2>
+                <button class="quiet" id="retell">
+                  {{icon:regen}} <span data-text="retell"></span>
+                </button>
+              </div>
+              <ol id="scenes"></ol>
+              <!-- Where the trail goes while the result is hidden. -->
+              <div id="study-hidden" hidden>
+                <button id="study-show" class="button secondary">{{icon:eye}} <span></span></button>
+              </div>
+              <p id="study-note" class="note"></p>
+              <div class="actions">
+                <button id="skip" class="button secondary" data-text="skip"></button>
+                <button id="guided" class="button primary">
+                  <span data-text="guided"></span> {{icon:next}}
+                </button>
+              </div>
+            </section>
+
+            <section id="typing" hidden>
+              <div id="trail">
+                <div class="trail-heading">
+                  <h2 id="trail-heading"></h2>
+                  <p id="trail-note"></p>
+                  <button id="cues" class="quiet">{{icon:eye-off}} <span></span></button>
+                </div>
+                <p id="cues-notice" class="notice" hidden>
+                  {{icon:eye-off}} <span></span>
+                  <button id="cues-show" class="quiet" data-text="showAway"></button>
+                </p>
+                <ol id="stops" aria-labelledby="trail-heading" translate="no"></ol>
+                <p id="trail-rule" class="note"></p>
+              </div>
+              <div id="hint-panel" role="group" aria-labelledby="hint-title" translate="no" hidden>
+                <div class="hint-head">
+                  <h3 id="hint-title"></h3>
+                  <button id="hint-close" class="quiet icon-button" data-label="closeHint">
+                    {{icon:close}}
+                  </button>
+                </div>
+                <div id="hint-body"></div>
+              </div>
+              <!-- Step 2 on a narrow screen: the phrase with its gaps, in typing order.
+                   The places say the same to screen readers. -->
+              <div id="gap-strip" aria-hidden="true" hidden>
+                <p id="gap-caption" data-text="gapStrip"></p>
+                <p id="gap-line" translate="no" dir="ltr"></p>
+              </div>
+              <label for="attempt" id="attempt-label"></label>
+              <div class="entry box">
+                <input
+                  id="attempt"
+                  type="password"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  maxlength="256"
+                  enterkeyhint="done"
+                  aria-describedby="feedback round-note"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  dir="ltr"
+                  translate="no"
+                />
+                <button id="show-input" class="quiet icon-button">{{icon:eye}}</button>
+              </div>
+              <p id="feedback" class="feedback"></p>
+              <p id="round-note" class="feedback"></p>
+              <div class="actions">
+                <button id="restudy" class="button secondary">{{icon:back}} <span></span></button>
+                <button id="check" class="button primary">
+                  {{icon:check}} <span data-text="check"></span>
+                </button>
+              </div>
+            </section>
+
+            <section id="success" hidden>
+              <ol id="walked" aria-hidden="true"></ol>
+              <div id="achievement" class="achievement">{{icon:check}}</div>
+              <div id="save">
+                <p data-text="saveFirst"></p>
+                <div class="save-actions">
+                  <button class="button primary" id="success-copy">
+                    {{icon:copy}} <span></span>
+                  </button>
+                  <button class="quiet" id="success-reveal">{{icon:eye}} <span></span></button>
+                </div>
+                <p id="success-copy-error" class="feedback error" role="alert" hidden></p>
+                <div id="success-fallback" hidden>
+                  <div
+                    id="success-value"
+                    tabindex="-1"
+                    class="secret"
+                    dir="ltr"
+                    translate="no"
+                  ></div>
+                  <button class="quiet" id="success-select" data-text="selectText"></button>
+                </div>
+              </div>
+              <h2 data-text="later"></h2>
+              <p class="note" data-text="laterAdvice"></p>
+              <div id="reminders">
+                <button class="quiet" id="remind" aria-describedby="remind-note">
+                  {{icon:calendar}} <span data-text="remind"></span>
+                </button>
+                <p id="remind-note" data-text="remindNote"></p>
+                <p id="remind-done" hidden>{{icon:check}} <span data-text="remindDone"></span></p>
+              </div>
+              <div class="actions">
+                <button class="quiet" id="again">
+                  {{icon:regen}} <span data-text="practiceAgain"></span>
+                </button>
+                <button class="quiet" id="success-back">
+                  {{icon:back}} <span data-text="return"></span>
+                </button>
+              </div>
+              <!-- The quietest way on, and the last. Unless the result was copied
+                   or shown here, the first tap asks first. -->
+              <button class="quiet" id="done">
+                {{icon:erase}} <span data-text="doneClear"></span>
+              </button>
+            </section>
+            <section id="empty" hidden>
+              <p id="notice"></p>
+              <button id="restart" class="button primary">{{icon:regen}} <span></span></button>
+            </section>
+          </div>
+          <div id="practice-banner">
+            <div class="trail-art" aria-hidden="true"></div>
+            <div class="invitation">
+              <h2 id="practice-title"></h2>
+              <p id="practice-summary"></p>
+            </div>
+            <button class="button tinted" id="practice">
+              <span id="practice-label"></span> {{icon:next}}
+            </button>
+          </div>
+        </div>
+        <div id="privacy">
+          <p>{{icon:lock}} <span data-text="local"></span></p>
+          <div class="privacy-actions">
+            <button class="quiet" id="clear-now">
+              {{icon:erase}} <span data-text="clear"></span>
+            </button>
+            <!-- Up to 760 px the header has no room for the GitHub link. It sits
+                 here, beside the promise that its source lets anyone check. -->
+            <a
+              id="source-end"
+              class="quiet"
+              href="https://github.com/kldzj/passtale"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-label="sourceCode"
+              >{{icon:github}} <span translate="no">GitHub</span></a
+            >
+          </div>
+        </div>
+        <!-- On phones the header has no room for the motion toggle. It sits under the page instead. -->
+        <div id="page-end">
+          <button id="motion-end" class="quiet">{{icon:pause}} <span></span></button>
+        </div>
+        <p id="announcements" class="sr-only" role="status" aria-atomic="true"></p>
+      </main>
+    </div>
+
+    <dialog id="security-modal" aria-labelledby="security-title">
+      <div class="modal-head">
+        <h2 id="security-title" data-text="securityTitle"></h2>
+        <button class="quiet icon-button close" data-label="close" autofocus>{{icon:close}}</button>
+      </div>
+      <div class="modal-body">
+        <p id="verdict"></p>
+        <p class="explanation" id="math"></p>
+        <!-- Two columns where there is room, so the whole answer fits on one screen. -->
+        <div class="topics">
+          <section>
+            <h3>{{icon:signal}} <span data-text="need"></span></h3>
+            <p data-text="needAdvice"></p>
+          </section>
+          <section>
+            <h3>{{icon:eye}} <span data-text="known"></span></h3>
+            <p data-text="assumptions"></p>
+          </section>
+          <section>
+            <h3>{{icon:lock}} <span data-text="privacy"></span></h3>
+            <p data-text="privacyAdvice"></p>
+            <!-- Under the privacy advice it belongs to. -->
+            <button class="button secondary" id="clear" data-text="clear"></button>
+          </section>
+          <section>
+            <h3>{{icon:calendar}} <span data-text="later"></span></h3>
+            <p><span data-text="saveFirst"></span> <span data-text="laterAdvice"></span></p>
+          </section>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="offline-modal" aria-labelledby="offline-title">
+      <div class="modal-head">
+        <h2 id="offline-title" data-text="offlineTitle"></h2>
+        <button class="quiet icon-button close" data-label="close" autofocus>{{icon:close}}</button>
+      </div>
+      <div class="modal-body">
+        <p id="offline-description"></p>
+        <p class="version">
+          <span data-text="version"></span> <span translate="no">{{version}}</span>
+        </p>
+        <ol class="instructions" id="offline-steps">
+          <li data-text="downloadStep"></li>
+          <li data-text="openStep"></li>
+        </ol>
+        <p data-text="offlineCaution"></p>
+        <details>
+          <summary data-text="verifyTitle"></summary>
+          <p data-text="verifyIntro"></p>
+          <!-- The address may break after each slash, in every browser. -->
+          <p class="release">
+            {{icon:globe}}
+            <a
+              id="release"
+              href="https://github.com/kldzj/passtale/releases/tag/v{{version}}"
+              target="_blank"
+              rel="noopener noreferrer"
+              translate="no"
+              >github.com/<wbr />kldzj/<wbr />passtale/<wbr />releases/<wbr />tag/<wbr />v{{version}}</a
+            >
+          </p>
+          <p data-text="verifyCommands"></p>
+          <!-- A command breaks only between its words, never inside a file name. -->
+          <dl>
+            <dt>Linux</dt>
+            <dd>
+              <code><span>sha256sum</span> <span>passtale-{{version}}.html</span></code>
+            </dd>
+            <dt>macOS</dt>
+            <dd>
+              <code
+                ><span>shasum</span> <span>-a</span> <span>256</span>
+                <span>passtale-{{version}}.html</span></code
+              >
+            </dd>
+            <dt>Windows PowerShell</dt>
+            <dd>
+              <code
+                ><span>Get-FileHash</span> <span>.\passtale-{{version}}.html</span>
+                <span>-Algorithm</span> <span>SHA256</span></code
+              >
+            </dd>
+          </dl>
+          <p data-text="verifyAdvice"></p>
+          <p class="more" data-text="verifyMore"></p>
+        </details>
+        <a
+          id="download"
+          href="./passtale-{{version}}.html"
+          download="passtale-{{version}}.html"
+          class="button primary"
+        >
+          {{icon:download}} <span data-text="download"></span>
+        </a>
+      </div>
+    </dialog>
+    <!-- script -->
+    <!-- licenses -->
+  </body>
+</html>

@@ -1,0 +1,469 @@
+# Builds, attests, publishes and deploys a release when a maintainer pushes a
+# signed tag such as v1.2.3. docs/RELEASING.md describes the whole process.
+#
+# GitHub runs this file as it is in the tagged commit. Whoever can push a v*
+# tag can therefore change these steps, so the checks here are defence in
+# depth. The real gates sit outside the tagged code: a tag ruleset that only
+# lets the maintainer create v* tags, and the production environment, whose
+# required reviewer verifies the signed tag locally before the deploy job may
+# read the Cloudflare token.
+#
+# Which job runs which code (docs/RELEASING.md has the full table):
+# - tag, live: only scripts from main. The tag's files are data to them.
+# - build, rebuild: the release's own code (npm ci, npm run build), with
+#   read access only and no secrets.
+# - compare, attest, publish: shell, gh and pinned GitHub actions on files and
+#   digests the builds produced. They run nothing from the repository.
+# - deploy: the wrangler locked in the release's deploy/ folder, installed
+#   without install scripts, and nothing else from the repository.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+# bash with -e and -o pipefail: a failing command in a pipeline fails the step.
+defaults:
+  run:
+    shell: bash
+
+# Releases run one at a time and are never cancelled halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://passtale.kldzj.dev/
+
+jobs:
+  tag:
+    name: Verify the signed tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # check out the repository and list its releases
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Check out the tag with history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The verifier and its key list come from the protected main branch, so a
+      # tagged commit cannot weaken them. It cannot stop a tagged commit that
+      # edits this workflow to skip the step; the gates above cover that.
+      - name: Check out the verifier from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: List the published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/released"
+          echo "$(wc -l < "$RUNNER_TEMP/released") published releases"
+
+      # Annotated, signed by a security key listed on main whose signature reports
+      # user presence and user verification, named after the package.json
+      # version, newer than every other release, at this run's commit, on main.
+      - name: Verify the tag
+        id: tag
+        working-directory: source
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          node ../trusted/scripts/verify-tag.ts "$TAG" --released "$RUNNER_TEMP/released" \
+            --trusted refs/remotes/origin/main --commit "$GITHUB_SHA"
+
+  build:
+    name: Build
+    needs: tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    outputs:
+      html: ${{ steps.files.outputs.html }}
+      headers: ${{ steps.files.outputs.headers }}
+      manifest: ${{ steps.files.outputs.manifest }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No dependency cache anywhere: every job installs from the lockfile.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # The only commands that run project code in a release build.
+      - name: Install locked dependencies and build
+        run: |
+          npm ci
+          npm run build
+
+      # site/ is what Cloudflare serves. release/ holds the GitHub release
+      # assets: the versioned page and a checksum file that lists only it.
+      - name: Check and stage the release files
+        id: files
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: node scripts/release-files.ts dist --version "$VERSION" --site site --release release
+
+      - name: Upload the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+          if-no-files-found: error
+
+      - name: Upload the release files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  rebuild:
+    name: Rebuild independently
+    needs: tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    outputs:
+      html: ${{ steps.files.outputs.html }}
+      headers: ${{ steps.files.outputs.headers }}
+      manifest: ${{ steps.files.outputs.manifest }}
+    defaults:
+      run:
+        working-directory: elsewhere/passtale-rebuild
+    steps:
+      - name: Check out in another directory
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: elsewhere/passtale-rebuild
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install and build in another time zone, locale and umask
+        env:
+          TZ: Asia/Kathmandu
+          LC_ALL: C
+        run: |
+          umask 0077
+          npm ci
+          npm run build
+
+      - name: Check the release files
+        id: files
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: node scripts/release-files.ts dist --version "$VERSION"
+
+  compare:
+    name: Builds match
+    needs: [build, rebuild]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Compare the two builds
+        env:
+          BUILD: ${{ needs.build.outputs.html }} ${{ needs.build.outputs.headers }} ${{ needs.build.outputs.manifest }}
+          REBUILD: ${{ needs.rebuild.outputs.html }} ${{ needs.rebuild.outputs.headers }} ${{ needs.rebuild.outputs.manifest }}
+        run: |
+          echo "build   $BUILD"
+          echo "rebuild $REBUILD"
+          if [[ ! $BUILD =~ ^[0-9a-f]{64}( [0-9a-f]{64}){2}$ ]]; then
+            echo "::error::A build did not report its digests"
+            exit 1
+          fi
+          if [ "$BUILD" != "$REBUILD" ]; then
+            echo "::error title=Not reproducible::The independent rebuild differs. Nothing was published."
+            exit 1
+          fi
+
+  attest:
+    name: Attest provenance
+    needs: [tag, build, compare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write # get the Sigstore signing certificate for this workflow
+      attestations: write # store the attestation in this repository
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - name: Check the release files
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+          HTML: ${{ needs.build.outputs.html }}
+          HEADERS: ${{ needs.build.outputs.headers }}
+        run: |
+          cd release
+          page="passtale-$VERSION.html"
+          headers="passtale-$VERSION-headers.txt"
+          expected=$(printf '%s\n' SHA256SUMS "$page" "$headers" | LC_ALL=C sort)
+          [ "$(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)" = "$expected" ] ||
+            { echo "::error::Unexpected release files"; exit 1; }
+          [ "$(cat SHA256SUMS)" = "$HTML  $page" ] || { echo "::error::SHA256SUMS does not list the build"; exit 1; }
+          printf '%s  %s\n' "$HTML" "$page" "$HEADERS" "$headers" | sha256sum --check --strict
+
+      # One attestation for the page and its hosting headers.
+      - name: Attest the release files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release/passtale-*.html
+            release/passtale-*-headers.txt
+
+  publish:
+    name: Publish the GitHub release
+    needs: [tag, build, attest]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the release and upload its files
+    steps:
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      - name: Check the release files
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+          HTML: ${{ needs.build.outputs.html }}
+          HEADERS: ${{ needs.build.outputs.headers }}
+        run: |
+          cd release
+          page="passtale-$VERSION.html"
+          headers="passtale-$VERSION-headers.txt"
+          expected=$(printf '%s\n' SHA256SUMS "$page" "$headers" | LC_ALL=C sort)
+          [ "$(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)" = "$expected" ] ||
+            { echo "::error::Unexpected release files"; exit 1; }
+          [ "$(cat SHA256SUMS)" = "$HTML  $page" ] || { echo "::error::SHA256SUMS does not list the build"; exit 1; }
+          printf '%s  %s\n' "$HTML" "$page" "$HEADERS" "$headers" | sha256sum --check --strict
+
+      - name: Write the release notes
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+          DIGEST: ${{ needs.build.outputs.html }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          file="passtale-$VERSION.html"
+          {
+            echo "PassTale $VERSION is one HTML file, \`$file\`. $SITE_URL serves the same bytes."
+            echo
+            echo "SHA-256 of \`$file\`:"
+            echo
+            echo "    $DIGEST"
+            echo
+            echo "Check a download before opening it:"
+            echo
+            echo "- Digest: \`sha256sum -c SHA256SUMS\` (Linux) or \`shasum -a 256 -c SHA256SUMS\` (macOS). Compare with a digest from a channel you trust."
+            echo "- Provenance: \`gh attestation verify $file --repo $GITHUB_REPOSITORY --signer-workflow $GITHUB_REPOSITORY/.github/workflows/release.yml --source-ref refs/tags/$TAG --source-digest $GITHUB_SHA --deny-self-hosted-runners\`"
+            echo "- The same command works for \`passtale-$VERSION-headers.txt\`, the HTTP headers $SITE_URL sends with the page."
+            echo "- Rebuild from the signed tag, in a clone of the repository: \`git checkout $TAG && npm ci && npm run verify -- path/to/$file\`"
+            echo
+            echo "Tag commit: $GITHUB_SHA. How to verify a release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$TAG/docs/RELEASING.md#verify-a-release"
+          } > notes.md
+          cat notes.md
+
+      # gh uploads to a draft first. The draft's files are downloaded again and
+      # checked before the release is published.
+      - name: Create the release as a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "PassTale $VERSION" --notes-file notes.md \
+            "release/passtale-$VERSION.html" "release/passtale-$VERSION-headers.txt" release/SHA256SUMS
+
+      - name: Check the uploaded files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir uploaded
+          gh release download --repo "$GITHUB_REPOSITORY" --dir uploaded -- "$TAG"
+          for file in release/*; do cmp "$file" "uploaded/$(basename "$file")"; done
+          [ "$(find uploaded -mindepth 1 -printf '%P\n' | LC_ALL=C sort)" = "$(find release -mindepth 1 -printf '%P\n' | LC_ALL=C sort)" ] ||
+            { echo "::error::The draft has unexpected files"; exit 1; }
+
+      # The tag job checked this when the run started, but a failed Publish can
+      # be re-run later. Publishing an older version after a newer one would
+      # make it Latest.
+      - name: Check that no newer release is published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          newest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | select(.draft | not) | .tag_name' |
+            { grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || true; } |
+            { grep -vxF "$TAG" || true; } |
+            sort -V | tail -n 1)
+          if [ -n "$newest" ] && [ "$(printf '%s\n' "$newest" "$TAG" | sort -V | tail -n 1)" != "$TAG" ]; then
+            echo "::error title=A newer release is published::$newest is newer than $TAG. Publishing $TAG would make an older version Latest."
+            exit 1
+          fi
+          echo "No published release is newer than $TAG"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: [tag, build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Waits for the required reviewer. Only then does this job see the secrets.
+    environment:
+      name: production
+      url: https://passtale.kldzj.dev/
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    permissions:
+      contents: read # check out the deploy configuration and list the releases
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      # Locked, without install scripts (deploy/.npmrc), before any secret
+      # is in the environment.
+      - name: Install the pinned deploy tooling
+        working-directory: deploy
+        run: npm ci
+
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: deploy/site
+
+      - name: Check the files to deploy
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+          HTML: ${{ needs.build.outputs.html }}
+          HEADERS: ${{ needs.build.outputs.headers }}
+        run: |
+          cd deploy/site
+          printf '%s  index.html\n%s  passtale-%s.html\n%s  _headers\n' "$HTML" "$HTML" "$VERSION" "$HEADERS" |
+            sha256sum --check --strict
+          expected=$(printf '%s\n' _headers index.html "passtale-$VERSION.html" | LC_ALL=C sort)
+          [ "$(find . -mindepth 1 -printf '%P\n' | LC_ALL=C sort)" = "$expected" ] || { echo "::error::Unexpected files"; exit 1; }
+
+      # Approval can come late, and a deploy can be re-run long after a newer
+      # release went live. Only the newest published release is deployed.
+      - name: Check that this is the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          newest=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq '.[] | select(.draft | not) | .tag_name' |
+            { grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || true; } |
+            sort -V | tail -n 1)
+          if [ "$newest" != "$TAG" ]; then
+            echo "::error title=Not the newest release::$TAG is not the newest published release; ${newest:-none} is. Only the newest release is deployed."
+            exit 1
+          fi
+          echo "$TAG is the newest published release"
+
+      - name: Deploy
+        working-directory: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_SEND_ERROR_REPORTS: 'false'
+          DO_NOT_TRACK: '1'
+          TAG: ${{ github.ref_name }}
+          HTML: ${{ needs.build.outputs.html }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID on the production environment"
+            exit 1
+          fi
+          npx --no-install wrangler deploy --autoconfig=false --tag "$TAG" \
+            --message "PassTale $TAG, index.html sha256 $HTML"
+
+  live:
+    name: Verify the live site
+    needs: [tag, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the verification script
+    steps:
+      - name: Check out the checks from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Download the release files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+
+      # Checks /, /index.html, the versioned file and the page's download link
+      # against the attested page and headers. Retries cover the short time
+      # Cloudflare takes to switch versions.
+      - name: Compare the live site with the release
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          node scripts/verify-live.ts "$SITE_URL" release/SHA256SUMS \
+            --headers "release/passtale-$VERSION-headers.txt" --retries 12 --delay 15

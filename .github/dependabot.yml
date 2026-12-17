@@ -1,0 +1,27 @@
+# Weekly update pull requests for the pinned actions and npm packages.
+# The cooldown matches min-release-age in .npmrc: a version must have been
+# public for a week before Dependabot proposes it. Security updates ignore it.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /deploy
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 14
+    groups:
+      development:
+        patterns: ['*']

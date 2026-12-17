@@ -1,0 +1,351 @@
+/* Each painting and its accents share one coordinate system, including when
+   the page is taller than the viewport. Clip the scenery, never the UI. */
+#landscape {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  z-index: -1;
+}
+.painting {
+  --art-width: 1600;
+  --art-height: 1000;
+  --art: url('./assets/day.webp');
+  --side: 0.27;
+  --sky-height: 0.34;
+  --shore-height: 0.4;
+  --wide-limit: 184cqh;
+  --tall-limit: 131cqw;
+  --crop-limit: 112cqw;
+  /* The share of the painting's overflow that goes above the page. */
+  --anchor: 0.36;
+
+  /* Cover the page at the original aspect ratio until a landmark would
+     be clipped. Use the actual page height, including scrollable content. */
+  --ratio: calc(var(--art-width) / var(--art-height));
+  --width: clamp(min(100cqw, var(--wide-limit)), calc(100cqh * var(--ratio)), var(--tall-limit));
+  --height: calc(var(--width) / var(--ratio));
+  --frame-width: clamp(100cqw, var(--width), var(--crop-limit));
+  --frame-height: max(100cqh, var(--height));
+  position: absolute;
+  width: var(--frame-width);
+  height: var(--frame-height);
+  /* Centered by layout rather than a transform. A transform can leave the
+     painting on a fraction of a pixel, and Chromium then shows thin lines of
+     the page background along the slice edges below. Layout positions snap
+     to whole device pixels. */
+  left: calc((100cqw - var(--frame-width)) / 2);
+  top: calc(var(--anchor) * (100cqh - var(--frame-height)));
+}
+
+/* Preserve the four corners at one scale. Only the gap between the two
+   shores and the middle band of forest flex on unusually shaped pages. */
+.painting::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-image-source: var(--art);
+  border-image-slice: calc(100% * var(--sky-height)) calc(100% * var(--side))
+    calc(100% * var(--shore-height)) fill;
+  border-image-width: calc(var(--height) * var(--sky-height)) calc(var(--width) * var(--side))
+    calc(var(--height) * var(--shore-height));
+  /* The whole painting underneath. Where a slice edge falls between device
+     pixels (display scaling of 125 % or 150 %), Chromium blends the two
+     slices with what lies below them. This keeps that the same painting
+     instead of the page background, so no thin line shows. */
+  background: var(--art) 0 0 / 100% 100% no-repeat border-box;
+}
+:root[data-theme='dark'] .painting {
+  --art: url('./assets/night.webp');
+}
+/* Repeat just the open star field at its native proportions. Otherwise a
+   wide center would turn the points of light into horizontal streaks. */
+:root[data-theme='dark'] .painting::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--height) * 0.22);
+  border: 1px solid transparent;
+  border-image-source: var(--art);
+  border-image-slice: 22% 32% 0;
+  border-image-width: calc(var(--height) * 0.22) calc(var(--width) * 0.32) 0;
+  border-image-repeat: repeat stretch;
+  mask-image: linear-gradient(black 85%, transparent);
+}
+.atmosphere {
+  position: absolute;
+  z-index: 1;
+  width: var(--width);
+  height: var(--height);
+}
+body:has(#app[hidden]) .atmosphere {
+  display: none;
+}
+.far,
+.star:nth-child(n + 3) {
+  margin-left: calc(var(--frame-width) - var(--width));
+}
+.chimney {
+  margin-top: calc(var(--frame-height) - var(--height));
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .atmosphere,
+  #motion {
+    display: none;
+  }
+}
+#landscape.paused,
+body:has(dialog[open], #attempt:focus) #landscape {
+  --play: paused;
+}
+:root[data-theme='dark'] .flock,
+:root:not([data-theme='dark']) .stars {
+  display: none;
+}
+.atmosphere :is(.flock, .chimney, .star) {
+  position: absolute;
+  left: calc(100% * var(--x) / var(--art-width));
+  top: calc(100% * var(--y) / var(--art-height));
+  width: calc(100% * var(--w) / var(--art-width));
+  height: calc(100% * var(--h) / var(--art-height));
+}
+
+/* Cover the painted silhouettes with a feathered sample of clear sky from
+   the same image. All numbers here are in the painting's own coordinates. */
+.near {
+  --x: 214;
+  --y: 172;
+  --w: 134;
+  --h: 74;
+  --sample-x: 348;
+  --sample-y: 172;
+}
+.far {
+  --x: 1186;
+  --y: 179;
+  --w: 103;
+  --h: 88;
+  --sample-x: 1208;
+  --sample-y: 110;
+  --drift-delay: -7s;
+}
+.flock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--art);
+  background-size: calc(100% * var(--art-width) / var(--w))
+    calc(100% * var(--art-height) / var(--h));
+  background-position: calc(100% * var(--sample-x) / (var(--art-width) - var(--w)))
+    calc(100% * var(--sample-y) / (var(--art-height) - var(--h)));
+  mask-image: radial-gradient(ellipse closest-side, #000 80%, transparent);
+}
+.flock svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: #294d4e;
+  animation: drift 17s ease-in-out var(--drift-delay, -3s) infinite var(--play, running);
+}
+.gull {
+  animation: bank 9s ease-in-out var(--phase, -3s) infinite var(--play, running);
+}
+.gull use {
+  animation: wingbeat var(--period, 6.7s) ease-in-out var(--phase, -1.2s) infinite
+    var(--play, running);
+}
+.high {
+  --phase: -4.5s;
+  --period: 5.3s;
+}
+.mid {
+  --phase: -1.8s;
+  --period: 7.1s;
+}
+.last {
+  --phase: -0.5s;
+  --period: 5.9s;
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(-13%, 7%);
+  }
+  50% {
+    transform: translate(10%, -7%);
+  }
+}
+@keyframes bank {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(9deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-8deg);
+  }
+}
+@keyframes wingbeat {
+  0%,
+  26%,
+  100% {
+    transform: rotate(0deg);
+  }
+  5%,
+  17% {
+    transform: rotate(-20deg);
+  }
+  11%,
+  23% {
+    transform: rotate(29deg);
+  }
+  60% {
+    transform: rotate(-5deg);
+  }
+}
+
+/* Light travels up the existing ribbon of smoke. The two wisps overlap as
+   one fades, leaving the chimney and the edges of the painting untouched. */
+.chimney {
+  --x: 47;
+  --y: 599;
+  --w: 140;
+  --h: 148;
+}
+.chimney rect {
+  animation: rise 5.8s linear infinite var(--play, running);
+}
+.chimney rect + rect {
+  animation-delay: -2.9s;
+}
+@keyframes rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-200px);
+    opacity: 0;
+  }
+}
+
+/* Four-point stars sit directly over the highlights in the night sky. */
+.star {
+  --w: 40;
+  --h: 40;
+  border-radius: 50%;
+  background: radial-gradient(#fff9da 1%, #ffeda96b 9%, #ffefa82b 25%, transparent 65%);
+  animation: glimmer 8s ease-in-out infinite var(--play, running);
+}
+.star::after {
+  content: '';
+  position: absolute;
+  inset: 25%;
+  background: #fffce9;
+  clip-path: polygon(50% 0, 55% 43%, 94% 50%, 55% 57%, 50% 100%, 45% 57%, 6% 50%, 45% 43%);
+}
+.star:nth-child(1) {
+  --x: 58;
+  --y: 217;
+  animation-delay: -1s;
+}
+.star:nth-child(2) {
+  --x: 230;
+  --y: 136;
+  animation-delay: -5.2s;
+}
+.star:nth-child(3) {
+  --x: 1240;
+  --y: 94;
+  animation-delay: -3s;
+}
+.star:nth-child(4) {
+  --x: 1484;
+  --y: 119;
+  animation-delay: -7.3s;
+}
+@keyframes glimmer {
+  0%,
+  55%,
+  100% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@media (max-aspect-ratio: 6/5), (max-width: 1160px) {
+  .painting {
+    --art-width: 820;
+    --art-height: 1050;
+    --art: url('./assets/day-tablet.webp');
+    --ratio: calc(1115 / 1428);
+    --side: 0.38;
+    --wide-limit: 87cqh;
+    --tall-limit: 110cqw;
+    --crop-limit: 103.6cqw;
+    --anchor: 0.2;
+  }
+  :root[data-theme='dark'] .painting {
+    --art: url('./assets/night-tablet.webp');
+  }
+  .wide-only {
+    display: none;
+  }
+  .near {
+    --x: 7;
+    --y: 144;
+    --w: 82;
+    --h: 57;
+    --sample-x: 89;
+    --sample-y: 144;
+  }
+  .chimney {
+    --x: 36;
+    --y: 745;
+    --w: 106;
+    --h: 112;
+  }
+  .star:nth-child(1) {
+    --x: 11;
+    --y: 107;
+  }
+  .star:nth-child(2) {
+    --x: 6;
+    --y: 144;
+  }
+  .star:nth-child(3) {
+    --x: 764;
+    --y: 71;
+  }
+}
+@media (max-width: 570px) {
+  .painting {
+    --art-width: 440;
+    --art: url('./assets/day-phone.webp');
+    --ratio: calc(440 / 1050);
+    --wide-limit: 46cqh;
+  }
+  :root[data-theme='dark'] .painting {
+    --art: url('./assets/night-phone.webp');
+  }
+  .chimney {
+    --x: 19.6;
+    --y: 872;
+    --w: 62.3;
+    --h: 66;
+  }
+  .star:nth-child(3) {
+    --x: 384;
+  }
+}

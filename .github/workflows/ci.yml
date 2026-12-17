@@ -1,0 +1,190 @@
+# Tests, formatting, a reproducibility check, workflow linting and a deploy
+# dry run for every push and pull request. No job here holds a secret or a
+# token that can write.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions: {}
+
+# bash with -e and -o pipefail: a failing command in a pipeline fails the step.
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # No dependency cache anywhere: every job installs from the lockfile.
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Check registry signatures
+        run: npm audit signatures
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Install Playwright browsers
+        run: npx --no-install playwright-core install --with-deps firefox chromium
+
+      - name: Browser tests
+        run: npm run test:e2e
+
+      - name: Format check
+        run: npm run format:check
+
+  reproducible:
+    name: Reproducible build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read # check out the repository twice
+    steps:
+      - name: Check out the first copy
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: first
+          persist-credentials: false
+
+      - name: Check out the second copy elsewhere
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: second/nested/passtale
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build the first copy
+        working-directory: first
+        run: |
+          npm ci
+          npm run build
+
+      # The second build differs in every way that must not matter: path,
+      # Node.js line, time zone, locale and file permissions.
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Build the second copy
+        working-directory: second/nested/passtale
+        env:
+          TZ: Pacific/Kiritimati
+          LC_ALL: C
+        run: |
+          umask 0077
+          node --version
+          npm ci
+          npm run build
+
+      # Every file in dist/, so a missing or extra file also fails.
+      - name: Compare the builds
+        run: |
+          (cd first/dist && sha256sum -- *) | tee first.sums
+          (cd second/nested/passtale/dist && sha256sum -- *) > second.sums
+          if ! diff first.sums second.sums; then
+            echo "::error title=Build not reproducible::The two builds differ"
+            exit 1
+          fi
+
+  workflows:
+    name: Workflow lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    env:
+      ACTIONLINT: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+      ZIZMOR: ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Pull the linters
+        run: |
+          docker pull --quiet "$ACTIONLINT"
+          docker pull --quiet "$ZIZMOR"
+
+      # Both run offline on a read-only copy of the repository.
+      - name: actionlint
+        run: docker run --rm --network none -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT" -color
+
+      - name: zizmor
+        run: docker run --rm --network none -v "$PWD:/repo:ro" -w /repo "$ZIZMOR" --offline --color=always .
+
+  deploy-dry-run:
+    name: Deploy dry run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # check out the repository
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install the pinned deploy tooling
+        working-directory: deploy
+        run: |
+          npm ci
+          npm audit signatures
+
+      # Stages the site the way the release does and checks it with the pinned
+      # wrangler, which needs no account for a dry run.
+      - name: Check the Cloudflare configuration without an account
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+          WRANGLER_SEND_ERROR_REPORTS: 'false'
+          DO_NOT_TRACK: '1'
+        run: |
+          version=$(node -p "require('./package.json').version")
+          node scripts/release-files.ts dist --version "$version" --site deploy/site
+          cd deploy
+          npx --no-install wrangler deploy --dry-run --autoconfig=false

@@ -1,0 +1,9 @@
+{
+  "name": "passtale-deploy",
+  "private": true,
+  "description": "Pinned Cloudflare deploy tooling, kept apart from the development dependencies of the app",
+  "type": "module",
+  "devDependencies": {
+    "wrangler": "4.172.1"
+  }
+}

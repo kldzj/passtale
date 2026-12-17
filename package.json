@@ -1,0 +1,33 @@
+{
+  "name": "passtale",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A private, offline password generator and memory trail",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "^22.18.0 || >=24.2.0"
+  },
+  "scripts": {
+    "dev": "node scripts/serve.ts --dev",
+    "start": "node scripts/serve.ts",
+    "preview": "node scripts/serve.ts",
+    "build": "node scripts/build.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-isolation=none tests/*.test.ts",
+    "test:e2e": "npm run build && node --test --test-isolation=none tests/*.browser.ts",
+    "check": "npm run typecheck && npm test && npm run test:e2e",
+    "verify": "node scripts/verify.ts",
+    "verify:live": "node scripts/verify-live.ts",
+    "verify:tag": "node scripts/verify-tag.ts",
+    "format:check": "prettier --check src/*.ts src/locales/*.ts src/*.css src/*.html scripts/*.ts tests/*.ts .github/*.yml .github/workflows/*.yml deploy/package.json deploy/wrangler.jsonc docs/*.md"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.63.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3"
+  }
+}

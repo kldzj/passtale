@@ -1,0 +1,3155 @@
+@import './landscape.css';
+
+@font-face {
+  font-family: Schibsted;
+  src: url('./assets/schibsted-grotesk-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Schibsted;
+  src: url('./assets/schibsted-grotesk-latin-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: Schibsted;
+  src: url('./assets/schibsted-grotesk-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: Schibsted;
+  src: url('./assets/schibsted-grotesk-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Schibsted;
+  src: url('./assets/schibsted-grotesk-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Source;
+  src: url('./assets/source-serif-4-latin-600-normal.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: JetBrains;
+  src: url('./assets/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  /* The round place marker, sized in rem so it grows with the text. */
+  --marker: 2.125rem;
+  color-scheme: light;
+  --sky: #e0efed;
+  --ink: #143b33;
+  --body: #203d37;
+  --muted: #50665f;
+  --quiet: #47615b;
+  --paper: #fffefa;
+  --panel: #f2f6f1;
+  --tab: #ffffff;
+  --track: #eef1ed;
+  --line: #dce5dc;
+  --edge: #c6d3cc;
+  --key: #125a48;
+  --action: #125c4c;
+  --action-hover: #0b493d;
+  --on-action: #fff;
+  --accent: #147251;
+  --accent-bg: #deeee3;
+  --accent-hover: #c8e5d3;
+  --tint: #f2f7ed;
+  --focus: #136aaf;
+  --error: #9e3024;
+  --error-bg: #fbece7;
+  /* Typing details: the words are right, the capitals or separators are not. */
+  --detail: #9a5b0c;
+  --path: #d59443;
+  /* Empty answer slots keep at least 3:1 against the paper and panels. */
+  --slot: #6f8580;
+  --shade: 0 2px 6px #0e392a0a, 0 12px 32px #0e392a17, 0 28px 72px #0e392a17;
+  --curve: 24px;
+  --pad: 30px;
+  --gap: 23px;
+  --mono: JetBrains, ui-monospace, monospace;
+  font-family: Schibsted, system-ui, sans-serif;
+  color: var(--body);
+  background: var(--sky);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --sky: #122840;
+  --ink: #f0f8ef;
+  --body: #e0eeeb;
+  --muted: #afc7c5;
+  --quiet: #b6cecc;
+  --paper: #132d35;
+  --panel: #0e252d;
+  --tab: #25464c;
+  --track: #0c2129;
+  --line: #2e4a4e;
+  --edge: #506e72;
+  --key: #a4ead2;
+  --action: #83dbc0;
+  --action-hover: #a1e8d2;
+  --on-action: #0b342d;
+  --accent: #86e3bd;
+  --accent-bg: #244e4c;
+  --accent-hover: #2a5a55;
+  --tint: #17383d;
+  --focus: #ffcc78;
+  --error: #ffae99;
+  --error-bg: #3e2f33;
+  --detail: #f2b766;
+  --path: #c69455;
+  --slot: #6b8a8d;
+  --shade: 0 3px 8px #0818272b, 0 18px 64px #010f204d;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden],
+.icons {
+  display: none !important;
+}
+body,
+h1,
+h2,
+h3,
+p,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+body {
+  position: relative;
+  min-width: 0;
+  min-height: 100svh;
+  line-height: 1.5;
+  /* Where text hyphenates, only long words, and never leave a stub. */
+  hyphenate-limit-chars: 10 4 4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+body:has(dialog[open]) :is(#value, #success-value, #attempt, #scenes, #stops, #hint-panel) {
+  visibility: hidden;
+}
+@media (forced-colors: active) {
+  li:is([data-mark='missed'], [data-mark='typing']) .label,
+  .groups li:is([data-mark='missed'], [data-mark='typing']) .marker {
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+  .slot {
+    border-color: CanvasText;
+  }
+  .marker,
+  .badge {
+    border: 1px solid CanvasText;
+  }
+  li.current .marker {
+    outline-color: Highlight;
+  }
+  button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+  .mode-switch [aria-pressed='true'] span::after {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+#app {
+  container: passtale / inline-size;
+  min-height: 100svh;
+  padding: max(23px, env(safe-area-inset-top)) max(4.5vw, env(safe-area-inset-right))
+    max(32px, env(safe-area-inset-bottom)) max(4.5vw, env(safe-area-inset-left));
+}
+#fallback {
+  width: min(460px, 90%);
+  margin: 20vh auto;
+  background: var(--paper);
+  padding: 2rem;
+  border-radius: var(--curve);
+}
+#fallback p {
+  margin-top: 1rem;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+button,
+summary,
+select,
+a,
+.locale {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button,
+.button,
+.quiet,
+.box,
+.choose {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    box-shadow 0.16s,
+    border-color 0.16s;
+}
+button,
+.button,
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  user-select: none;
+  min-height: 44px;
+  border-radius: 10px;
+  line-height: 1.25;
+  font-weight: 600;
+  text-decoration: none;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+.locale:has(select:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  z-index: 1;
+}
+::selection {
+  background-color: #ffda84;
+  color: #173329;
+}
+/* After a miss the whole attempt is selected for retyping. A calm tint
+   instead of a loud block of masked dots. */
+#attempt::selection {
+  background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  color: inherit;
+}
+.icon {
+  display: inline-block;
+  flex: none;
+  /* Icons beside words are sized in rem, so they grow with the text. */
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.icon-button {
+  /* 44 px at the default text size, and as large as its icon beyond it. */
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+}
+.quiet {
+  color: var(--key);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.topbar,
+.tools,
+.brand {
+  display: flex;
+  align-items: center;
+}
+.topbar {
+  max-width: 1640px;
+  flex-wrap: wrap;
+  margin: 0 auto;
+  justify-content: space-between;
+  color: var(--ink);
+  gap: 12px;
+}
+.brand {
+  gap: 10px;
+  font-size: 1.63rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+}
+.brand svg {
+  width: 43px;
+  height: auto;
+  color: var(--key);
+}
+.tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-inline-start: auto;
+}
+.tools .quiet {
+  color: inherit;
+  padding: 0 10px;
+  font-size: 0.925rem;
+  white-space: nowrap;
+}
+.tools .icon {
+  width: 1.1875rem;
+  height: 1.1875rem;
+}
+.tools .icon-button .icon {
+  width: 1.3125rem;
+  height: 1.3125rem;
+}
+#offline .short,
+#page-end,
+#motion-end,
+#source-end {
+  display: none;
+}
+.divider {
+  height: 22px;
+  width: 1px;
+  margin: 0 5px;
+  background-color: currentColor;
+  opacity: 0.23;
+}
+.locale {
+  position: relative;
+  gap: 7px;
+  /* WebKit counts the invisible select's own text as overflow, which at
+     large text sizes widens a phone page. Its focus ring is on this label. */
+  overflow: clip;
+}
+.locale select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  /* The invisible select still colors its open list. Without its own colors
+     the list takes the page's light text on the system's light background. */
+  color: var(--body);
+  background-color: var(--tab);
+}
+.locale option {
+  color: var(--body);
+  background-color: var(--tab);
+}
+.locale .icon:last-of-type {
+  width: 1rem;
+  height: 1rem;
+  margin-left: -3px;
+}
+
+main {
+  width: min(100%, 714px);
+  margin: clamp(24px, 5.3svh, 90px) auto 0;
+}
+.hero {
+  text-align: center;
+  color: var(--ink);
+  margin: 0 -7% 32px;
+  text-wrap: balance;
+}
+h1 {
+  font:
+    600 clamp(2.5rem, 3.75vw, 3.625rem)/1.13 Source,
+    Georgia,
+    serif;
+  letter-spacing: -0.046em;
+  overflow-wrap: break-word;
+  outline: none;
+}
+#subtitle {
+  margin-top: 12px;
+  font-size: 1.075rem;
+  letter-spacing: -0.014em;
+  line-height: 1.45;
+  color: var(--body);
+}
+/* The night sky's stars must not land on the letters, where they read as
+   accents. A halo in the sky's own colour keeps them off the glyphs. */
+:root[data-theme='dark'] h1,
+:root[data-theme='dark'] #subtitle {
+  text-shadow:
+    0 0 2px var(--sky),
+    0 0 6px color-mix(in srgb, var(--sky) 80%, transparent);
+}
+.sheet {
+  border-radius: var(--curve);
+  background-color: var(--paper);
+  box-shadow: var(--shade);
+  border: 1px solid color-mix(in srgb, var(--edge) 62%, transparent);
+}
+.sheet-body {
+  padding: var(--pad);
+  /* The trail's layouts follow the width it really has. */
+  container: sheet / inline-size;
+}
+.sheet-body,
+#generator,
+#study,
+#typing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  background: var(--track);
+  border-radius: 14px;
+  padding: 5px;
+  gap: 4px;
+}
+.mode-switch button {
+  min-width: 0;
+  color: var(--muted);
+  letter-spacing: -0.015em;
+  font-size: 1rem;
+}
+.mode-switch [aria-pressed='true'] span {
+  position: relative;
+}
+.mode-switch [aria-pressed='true'] span::after {
+  content: '';
+  position: absolute;
+  height: 3px;
+  width: 22px;
+  left: calc(50% - 23px);
+  bottom: -9px;
+  background: currentColor;
+  border-radius: 3px;
+}
+.mode-switch [aria-pressed='true'] {
+  color: var(--key);
+  background: var(--tab);
+  box-shadow:
+    0 1px 5px #1a402020,
+    0 1px 1px #1a402012;
+}
+#result {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 19px 21px 9px 23px;
+  border-radius: 15px;
+}
+.output-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+}
+.secret {
+  color: var(--ink);
+  font: 550 1.56rem/1.5 var(--mono);
+  font-variant-ligatures: none;
+  letter-spacing: -0.032em;
+  white-space: break-spaces;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#value {
+  user-select: all;
+  flex: 1;
+  min-height: 3em;
+}
+:is(#value, #success-value) > span:not(.sr-only) {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+:is(#value, #success-value).masked {
+  letter-spacing: 0.1em;
+  user-select: none;
+}
+/* Hidden, the result is one line of dots: no empty band under it. */
+#value.masked {
+  min-height: 1lh;
+}
+/* Words break between syllables where a line is too narrow. Never inside the
+   secret: a hyphen there could be taken for part of it. */
+.secret,
+.scene strong,
+.pattern strong,
+.slot,
+#gap-line {
+  hyphens: manual;
+}
+/* A word of the secret wider than its line breaks there, without a hyphen:
+   only with the longest words and large text on a small screen. */
+.scene strong,
+.pattern strong,
+#gap-line strong {
+  overflow-wrap: anywhere;
+}
+:is(#value, #success-value).random {
+  word-break: break-all;
+  min-height: 1.5em;
+}
+#reveal {
+  margin: -4px -10px 0 0;
+  color: var(--quiet);
+}
+#reveal .icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+/* Why the result or the scenes are hidden, and a way to show them. */
+/* It wraps like a sentence, with Show right after the last word. */
+.notice {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+}
+.notice .icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 2px;
+  vertical-align: -0.22em;
+}
+.notice button {
+  margin-block: -6px;
+  padding-inline: 8px;
+  font-size: inherit;
+  vertical-align: baseline;
+}
+#properties {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+  margin-top: 5px;
+}
+#strength {
+  --gap: 7px;
+  color: var(--muted);
+  font-size: inherit;
+  letter-spacing: inherit;
+  gap: var(--gap);
+  margin-left: -5px;
+  padding: 0 5px;
+  font-weight: 500;
+}
+#strength .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+#rating {
+  min-width: 0;
+  color: var(--accent);
+  font-weight: 650;
+}
+#bits,
+#characters {
+  white-space: nowrap;
+}
+/* The bits and their info icon wrap together. A wrapped line starts at the
+   bits: the dot before them then sits past the clipped edge. */
+#strength .reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  text-align: start;
+  column-gap: var(--gap);
+  min-width: 0;
+  overflow: hidden;
+}
+#rating {
+  margin-inline-end: calc(3px + var(--gap));
+}
+#strength .figure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap);
+  margin-inline-start: calc(-3px - var(--gap));
+}
+#strength .dot {
+  margin: 0;
+}
+.meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+  margin-inline-start: auto;
+}
+#undo {
+  margin-block: -8px;
+  margin-inline-end: -6px;
+  padding-inline: 6px;
+  gap: 5px;
+  font-size: inherit;
+  white-space: nowrap;
+}
+#undo .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+.dot {
+  height: 3px;
+  width: 3px;
+  border-radius: 50%;
+  background-color: currentColor;
+  margin: 0 2px;
+}
+.signal {
+  display: inline-flex;
+  height: 1rem;
+  gap: 0.125rem;
+  align-items: flex-end;
+  margin-right: 1px;
+}
+.signal i {
+  width: 0.22rem;
+  background: var(--accent);
+  border-radius: 2px;
+  height: 100%;
+}
+.signal i:first-child {
+  height: 29%;
+}
+.signal i:nth-child(2) {
+  height: 46%;
+}
+.signal i:nth-child(3) {
+  height: 64%;
+}
+.signal i:nth-child(4) {
+  height: 82%;
+}
+.strong .signal i:last-child {
+  opacity: 0.22;
+}
+.options {
+  display: grid;
+  grid-template-columns: 0.87fr 1.14fr 1fr;
+  gap: 18px;
+}
+.field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.field > label,
+#include,
+#attempt-label {
+  font-size: 0.925rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--body);
+}
+.box,
+#groups button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--tab);
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  min-height: 48px;
+  font-size: 0.97rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.box select {
+  flex: 1;
+  width: 100%;
+  min-height: 46px;
+  appearance: none;
+  border-radius: 10px;
+  background-color: var(--tab);
+  text-overflow: ellipsis;
+  /* WebKit lets a select's own text count as overflow of its box. */
+  overflow: hidden;
+}
+.stepper select {
+  text-align: center;
+  text-align-last: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.04rem;
+  font-weight: 600;
+  height: 44px;
+}
+.stepper .quiet {
+  margin: 1px;
+}
+/* The stepper keeps its compact size so the number has room when text is
+   enlarged. */
+.stepper .icon-button {
+  width: 44px;
+  height: 44px;
+}
+/* Its icons grow with the text as far as the compact buttons allow. */
+.stepper .icon {
+  width: min(1.1875rem, 30px);
+  height: min(1.1875rem, 30px);
+  stroke-width: 2;
+}
+.choose {
+  position: relative;
+}
+.choose select {
+  padding: 0 34px 0 15px;
+}
+.choose .icon {
+  position: absolute;
+  right: 12px;
+  width: 1.0625rem;
+  height: 1.0625rem;
+  pointer-events: none;
+  color: var(--muted);
+}
+#group-field {
+  grid-column: span 2;
+}
+#groups {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+}
+#groups button {
+  justify-content: center;
+  font-weight: 600;
+  color: var(--muted);
+  font-family: var(--mono);
+  letter-spacing: -0.05em;
+  gap: 6px;
+}
+#groups button[aria-pressed='true'] {
+  background-color: var(--accent-bg);
+  border-color: var(--key);
+  color: var(--key);
+}
+#groups button[aria-pressed='true']::before {
+  content: '✓';
+  font-family: Schibsted, sans-serif;
+}
+/* Under the word list, so it reads as part of that choice. */
+#dictionary-note {
+  grid-column: 3;
+  margin: -10px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+/* Each part stays on one line where it fits, so a narrow column breaks the
+   note between its two rules, not inside the list of letters. */
+#dictionary-note span,
+#strict-note span {
+  display: inline-block;
+}
+#strict-note span {
+  text-wrap: balance;
+}
+/* The box sits in the field's margin, level with its label. The note goes on
+   its own line under the label. */
+#strict-field {
+  position: relative;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  margin-top: -10px;
+  padding-inline-start: calc(1.375rem + 10px);
+}
+#strict {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--key) 60%, var(--edge));
+  border-radius: 6px;
+  background-color: var(--tab);
+  cursor: pointer;
+}
+#strict::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  background-color: var(--on-action);
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  transform: scale(0);
+}
+#strict:checked {
+  background-color: var(--action);
+  border-color: var(--action);
+}
+#strict:checked::before {
+  transform: scale(1);
+}
+/* Keep the system checkbox when the system chooses colors. */
+@media (forced-colors: active) {
+  #strict {
+    appearance: auto;
+  }
+  #strict::before {
+    display: none;
+  }
+}
+#strict-field label {
+  display: flex;
+  align-items: center;
+  /* As tall as the box, so the box sits level with its first line. */
+  min-height: max(24px, 1.375rem);
+  font-size: 0.925rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--body);
+  cursor: pointer;
+}
+#strict-field label,
+#strict-field .hint {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+#strict-field .hint {
+  flex: 1 1 100%;
+  line-height: 1.35;
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: -0.01em;
+}
+.version {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 14px;
+  margin-top: 2px;
+}
+.button {
+  padding: 10px 18px;
+  min-height: 52px;
+  font-size: 1.01rem;
+  font-weight: 600;
+  letter-spacing: -0.013em;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  text-align: center;
+}
+.primary {
+  background-color: var(--action);
+  color: var(--on-action);
+}
+.secondary {
+  background-color: var(--paper);
+  color: var(--key);
+  border-color: var(--edge);
+}
+.tinted {
+  background-color: var(--accent-bg);
+  color: var(--key);
+}
+#practice-banner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background-color: var(--tint);
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--curve) var(--curve);
+  padding: 15px var(--pad) 16px calc(var(--pad) - 5px);
+}
+.trail-art {
+  width: 92px;
+  aspect-ratio: 124 / 102;
+  background: url('./assets/trail.svg') center / contain no-repeat;
+  flex: none;
+}
+.invitation {
+  flex: 1;
+}
+#practice-summary {
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.175rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+}
+.invitation p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.925rem;
+  line-height: 1.45;
+  letter-spacing: -0.014em;
+  text-wrap: pretty;
+}
+#practice {
+  min-height: 46px;
+  gap: 14px;
+  font-size: 0.955rem;
+}
+#practice .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+#copy-fallback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#copy-fallback p {
+  flex: 1 1 260px;
+}
+#select-copy {
+  padding: 0 8px;
+}
+:is(#value, #success-value):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+#privacy {
+  width: fit-content;
+  padding: 5px 12px;
+  background-color: color-mix(in srgb, var(--paper) 75%, transparent);
+  border-radius: 10px;
+  backdrop-filter: blur(5px);
+  margin: 22px auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  letter-spacing: -0.009em;
+  /* The session can be cleared right where the page says nothing leaves it. */
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+#privacy p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  margin: 0;
+}
+#privacy .icon {
+  width: 1.2em;
+  height: 1.2em;
+  stroke-width: 2;
+}
+/* The actions are taller than the text for touch, so they reach into the
+   padding around them. Together, so that when they wrap onto two rows, one's
+   touch area never covers the other's. */
+.privacy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 14px;
+  margin-block: -9px;
+}
+#privacy[data-empty] {
+  display: none;
+}
+#clear-now {
+  min-height: 44px;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: inherit;
+  border-radius: 8px;
+}
+#success .actions {
+  grid-template-columns: 1fr 1fr;
+}
+/* Ending the session is the quietest way on. Asking first, it says so. */
+#done {
+  margin-top: 12px;
+  padding-inline: 14px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+#done[data-confirm] {
+  color: var(--error);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+@container passtale (max-width: 34rem) {
+  #success .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+#copy-fallback,
+#policy-note {
+  margin-top: calc(12px - var(--gap));
+}
+
+/* The same sheet becomes a memory exercise. */
+#practice-nav,
+.study-heading,
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#practice-nav {
+  margin-block: -10px -8px;
+}
+#back,
+#retell,
+#cues {
+  font-size: 0.925rem;
+  padding: 0 8px;
+}
+#back {
+  margin-left: -8px;
+}
+#retell,
+#cues {
+  margin-right: -8px;
+}
+#back .icon,
+#retell .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+#progress {
+  font-size: 0.875rem;
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: auto;
+}
+#app:not([data-stage='generator']) #result {
+  padding-block: 14px;
+}
+#app:not([data-stage='generator']) #value {
+  min-height: 1.5em;
+  font-size: 1.32rem;
+  align-self: center;
+}
+#study {
+  gap: 10px;
+}
+.study-heading {
+  margin-top: -6px;
+}
+/* One trail from study to recall: round markers on a dotted path. The
+   markers keep their column, so the route stays put while the scenes turn
+   into gaps and then into empty slots. */
+.marker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 50%;
+  background-color: var(--accent-bg);
+  color: var(--key);
+  font: 650 0.85rem/1 var(--mono);
+  box-shadow: 0 0 0 3px var(--paper);
+}
+.marker > .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+/* The badge grows more slowly than its marker, so with large text it
+   still leaves the group number and the place name clear. */
+.badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: max(18px, 0.75rem);
+  height: max(18px, 0.75rem);
+  border-radius: 50%;
+  background-color: var(--accent);
+  color: var(--paper);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.badge .icon {
+  width: max(12px, 0.5rem);
+  height: max(12px, 0.5rem);
+  stroke-width: 3;
+}
+#scenes,
+#stops {
+  list-style: none;
+  padding: 0;
+}
+#scenes:not(.chunks) > li,
+#stops.path > li {
+  /* Where the marker's centre sits, from the row's top and start. */
+  --center: calc(var(--row) + var(--marker) / 2);
+  --rail: calc(var(--marker) / 2);
+  position: relative;
+}
+#scenes:not(.chunks) > li::before,
+#scenes:not(.chunks) > li::after,
+#stops.path > li::before,
+#stops.path > li::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(var(--rail) - 1.5px);
+  width: 3px;
+  background: radial-gradient(circle, var(--path) 1.4px, transparent 1.7px) center top / 3px 6px
+    repeat-y;
+}
+#scenes:not(.chunks) > li::before,
+#stops.path > li::before {
+  top: 0;
+  height: var(--center);
+}
+#scenes:not(.chunks) > li::after,
+#stops.path > li::after {
+  top: var(--center);
+  bottom: 0;
+}
+#scenes:not(.chunks) > li:first-child::before,
+#scenes:not(.chunks) > li:last-child::after,
+#stops.path > li:first-child::before,
+#stops.path > li:last-child::after {
+  display: none;
+}
+/* Between two places that were right, the path is walked: solid. */
+#stops.path > li[data-mark='right'] + li[data-mark='right']::before,
+#stops.path > li[data-mark='right']:has(+ li[data-mark='right'])::after {
+  border-radius: 2px;
+  background: var(--accent);
+}
+#scenes:not(.chunks) > li {
+  --row: 0.7rem;
+  display: grid;
+  /* The scenes start where the slots and gaps start in the next steps. */
+  grid-template-columns: calc(var(--marker) + 12px + 7.5rem) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.1rem 12px;
+  padding-block: var(--row);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+#scenes .place {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--quiet);
+  font-size: 0.885rem;
+  font-weight: 600;
+}
+#scenes .scene {
+  padding-top: 4px;
+}
+#scenes .prompt {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+:is(#scenes, #stops, #hint-panel) strong {
+  font: 650 0.97em/1.5 var(--mono);
+  font-variant-ligatures: none;
+  color: var(--key);
+  padding-inline: 3px;
+  background-color: var(--accent-bg);
+  border-radius: 4px;
+}
+#scenes.chunks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chunks li {
+  color: var(--ink);
+  background-color: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 8px 14px;
+  font: 550 1.1rem/1.45 var(--mono);
+  font-variant-ligatures: none;
+}
+.note,
+.feedback {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+/* Where the trail goes while the result is hidden. */
+#study-hidden {
+  display: grid;
+  place-items: center;
+  padding: 26px 14px;
+  border: 1.5px dashed var(--slot);
+  border-radius: 14px;
+}
+#study-show {
+  max-width: 100%;
+}
+#study .actions {
+  margin-top: 12px;
+}
+#typing {
+  --rhythm: 12px;
+  gap: var(--rhythm);
+}
+#trail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.trail-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 44px;
+}
+#trail-heading {
+  font-size: 1.05rem;
+}
+#trail-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+#cues {
+  margin-left: auto;
+}
+#stops.path {
+  margin-inline: -8px;
+}
+#stops.path > li {
+  --row: 3px;
+  --rail: calc(8px + var(--marker) / 2);
+  padding-block: var(--row);
+}
+/* Each place is one row: the status follows the slots, which share one
+   width so the statuses line up, and the hint toggle sits at the end. */
+#stops[data-slots='1'] {
+  --slots: 3.4rem;
+}
+#stops[data-slots='2'] {
+  --slots: calc(6.8rem + 6px);
+}
+#stops[data-slots='3'] {
+  --slots: calc(10.2rem + 12px);
+}
+.stop {
+  display: grid;
+  grid-template-columns: var(--marker) 7.5rem var(--slots) auto minmax(0, 1fr) auto;
+  grid-template-areas: 'marker label slots status . toggle';
+  align-items: center;
+  justify-content: stretch;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  color: var(--body);
+  text-align: start;
+  font-weight: 500;
+}
+.stop .marker {
+  grid-area: marker;
+  align-self: start;
+  margin-top: 3px;
+}
+.stop .label {
+  grid-area: label;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.slots {
+  grid-area: slots;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.slot {
+  display: inline-block;
+  width: 3.4rem;
+  height: 1.6rem;
+  border: 1.5px dashed var(--slot);
+  border-radius: 6px;
+  vertical-align: -0.42em;
+}
+.slot.digit {
+  width: 1.7rem;
+}
+.scene .slot,
+.pattern .slot {
+  margin-inline: 2px;
+}
+.slot.start,
+.slot.chars:not(:empty) {
+  width: auto;
+  min-width: 3.4rem;
+  height: auto;
+  padding-inline: 6px;
+  color: var(--key);
+  font: 650 0.97rem/1.45 var(--mono);
+  font-variant-ligatures: none;
+  vertical-align: baseline;
+}
+.slot.chars:not(:empty) {
+  min-width: 0;
+  letter-spacing: 0.04em;
+}
+.dots {
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.status {
+  grid-area: status;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--error);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.status[data-mark='right'] {
+  color: var(--accent);
+}
+.status .icon {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2.4;
+}
+/* From memory a place is one button for the keyboard, but only its name and
+   Hint open a hint from a tap: the rest of it goes to the field. So only Hint
+   looks like a button. */
+#stops button.stop {
+  cursor: default;
+}
+button.stop :is(.toggle, .label, .marker) {
+  cursor: pointer;
+}
+.toggle {
+  grid-area: toggle;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 2rem;
+  padding: 0 11px 0 8px;
+  border: 1px solid color-mix(in srgb, var(--key) 30%, var(--line));
+  border-radius: 999px;
+  background-color: var(--paper);
+  color: var(--key);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.toggle .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+.stop:is(:focus-visible, [aria-expanded='true']) .toggle,
+li:is([data-mark='missed'], [data-mark='typing']) .toggle {
+  border-color: var(--key);
+}
+.stop[aria-expanded='true'] .toggle,
+button.stop .toggle:active {
+  background-color: color-mix(in srgb, var(--key) 12%, var(--paper));
+}
+/* A group's Hint is its icon alone. */
+.groups .toggle {
+  width: 2rem;
+  padding: 0;
+}
+#stops li.current > .stop {
+  background-color: color-mix(in srgb, var(--key) 7%, transparent);
+}
+li.current .marker {
+  outline: 2.5px solid var(--key);
+  outline-offset: 3px;
+}
+li[data-mark='right'] .marker {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    inset 0 0 0 2px var(--accent);
+}
+li[data-mark='missed'] .marker {
+  background-color: var(--error-bg);
+  color: var(--error);
+  box-shadow:
+    0 0 0 3px var(--paper),
+    inset 0 0 0 2px var(--error);
+}
+li[data-mark='missed'] .badge {
+  background-color: var(--error);
+}
+li[data-mark='typing'] .badge {
+  background-color: var(--detail);
+}
+/* A slip in the typing alone, with every word right, is amber; red is for a
+   wrong word. */
+.status[data-mark='typing'] {
+  color: var(--detail);
+}
+li[data-mark='missed'] .slots .slot {
+  border-color: var(--error);
+}
+li:is([data-mark='right'], [data-mark='typing']) .slots .slot {
+  border-style: solid;
+  border-color: transparent;
+  background-color: var(--accent-bg);
+}
+/* After an edit the marks describe the last check, not the current text. */
+#stops[data-stale] .status {
+  color: var(--muted);
+}
+#stops[data-stale] .badge {
+  opacity: 0.55;
+}
+/* The gaps step: each place with its scene, one word left out. */
+#stops.gaps > li {
+  --row: 9px;
+  display: grid;
+  grid-template-columns: var(--marker) 7.5rem minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+  padding: var(--row) 8px;
+}
+#stops.gaps .stop {
+  display: contents;
+}
+#stops.gaps .marker {
+  grid-area: 1 / 1 / span 2 / 2;
+  margin: 0;
+}
+#stops.gaps .label {
+  grid-area: 1 / 2;
+  padding-top: 5px;
+}
+#stops.gaps .scene {
+  grid-area: 1 / 3;
+  padding-top: 3px;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+}
+#stops.gaps .status {
+  grid-area: 2 / 3;
+  margin-top: 2px;
+}
+/* With the cues hidden, the slots take the scene's place. */
+#stops.gaps .slots {
+  grid-area: 1 / 3;
+  padding-top: 4px;
+}
+/* In the gaps step a group is the same pill as from memory: its first half
+   right beside its number. */
+#stops.gaps.groups > li {
+  display: block;
+  padding: 0;
+}
+#stops.gaps.groups .stop {
+  display: grid;
+}
+#stops.gaps.groups :is(.marker, .slots, .status) {
+  grid-area: auto;
+  padding-top: 0;
+}
+/* Character groups stay compact: numbered pills that wrap. */
+#stops.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.groups .stop {
+  grid-template-columns: auto;
+  grid-auto-flow: column;
+  grid-template-areas: none;
+  gap: 8px;
+  width: auto;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid var(--line);
+  background-color: var(--panel);
+}
+.groups .stop > * {
+  grid-area: auto;
+}
+.groups .marker {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0;
+  align-self: center;
+  box-shadow: none;
+}
+.groups .slot {
+  width: 3rem;
+}
+/* The badge on the number carries the mark; the words are for screen readers. */
+.groups .status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.groups li[data-mark='missed'] .stop {
+  border-color: var(--error);
+}
+.groups li[data-mark='typing'] .stop {
+  border-color: var(--detail);
+}
+.groups li[data-mark='right'] .stop {
+  border-color: var(--accent);
+}
+/* One hint at a time, right above the field it helps with. */
+#hint-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 6px 6px 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--panel);
+}
+.hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  align-self: stretch;
+  margin-bottom: -6px;
+}
+#hint-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+#hint-title .icon {
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--key);
+}
+#hint-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-right: 10px;
+}
+#hint-panel .scene {
+  font-size: 1rem;
+  line-height: 1.9;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+#hint-panel .prompt,
+#hint-panel .pattern {
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+/* A quiet reminder of what any hint costs. */
+.pattern span[dir] {
+  color: var(--key);
+  font: 650 0.97rem/1.6 var(--mono);
+  font-variant-ligatures: none;
+}
+/* With random symbols: a place's words in typing order, each symbol a chip. */
+#scenes .pattern,
+#stops .pattern {
+  grid-column: 2;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.9;
+}
+#stops.gaps .pattern {
+  grid-area: 2 / 3;
+}
+#stops.gaps li:has(.pattern) .status {
+  grid-area: 3 / 3;
+}
+.symbol {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-inline: 3px;
+  padding: 0 0.3em;
+  border: 1.5px solid var(--key);
+  border-radius: 6px;
+  color: var(--key);
+  background-color: var(--accent-bg);
+  font: 750 1em/1.35 var(--mono);
+  text-align: center;
+  vertical-align: baseline;
+}
+#hint-more {
+  justify-content: flex-start;
+  min-height: 44px;
+  margin: 0 0 -10px -8px;
+  padding: 0 8px;
+  font-size: 0.9rem;
+  text-align: start;
+}
+#hint-more .icon {
+  width: 1.2em;
+  height: 1.2em;
+}
+/* The field's name sits right above it, whatever comes before. */
+#attempt-label {
+  margin-top: 2px;
+  margin-bottom: calc(10px - var(--rhythm));
+  font-size: 0.925rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+/* After an edit the summary describes the last check: dimmed, in place. */
+#feedback.stale {
+  color: var(--muted);
+}
+#round-note {
+  color: var(--quiet);
+}
+.entry {
+  border-color: var(--quiet);
+}
+/* Blanks are where the typing goes: a tap on one goes to the field. */
+#stops :is(.slots, .slot),
+#gap-strip {
+  cursor: text;
+}
+/* Step 2 on a narrow screen: the phrase with its gaps, right above the field,
+   so the places can scroll away while typing. */
+#gap-strip {
+  display: none;
+}
+.entry input {
+  min-height: 54px;
+  width: 100%;
+  border-radius: 10px;
+  padding: 0 16px;
+  font: 500 1.1rem/1.4 var(--mono);
+  font-variant-ligatures: none;
+}
+.entry:has(input[aria-invalid='true']) {
+  border-color: var(--error);
+}
+/* One ring around the field and its eye button, in the error colour after a
+   miss. The eye button keeps its own ring when it has focus. */
+.entry:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.entry:has(input[aria-invalid='true']:focus-visible) {
+  outline-color: var(--error);
+}
+.entry[data-slip]:has(input[aria-invalid='true']) {
+  border-color: var(--detail);
+}
+.entry[data-slip]:has(input[aria-invalid='true']:focus-visible) {
+  outline-color: var(--detail);
+}
+.entry input:focus-visible {
+  outline: none;
+}
+.entry .quiet {
+  margin-right: 4px;
+}
+#typing .actions {
+  margin-top: 12px;
+}
+.feedback.error {
+  color: var(--error);
+}
+.feedback.error.slip {
+  color: var(--detail);
+}
+#success,
+#empty {
+  text-align: center;
+}
+#success p,
+#empty p {
+  max-width: 55ch;
+  margin: 10px auto 24px;
+  text-wrap: pretty;
+}
+#save {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 10px;
+  margin: -6px auto 26px;
+}
+#success #save p {
+  margin: 0 auto;
+}
+#success-copy {
+  min-height: 48px;
+  padding-inline: 20px;
+}
+#success-fallback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+#success-value {
+  max-width: 100%;
+  font-size: 1.2rem;
+  text-align: center;
+  user-select: all;
+}
+/* Copy, and beside it a way to see what it copies. */
+.save-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  max-width: 100%;
+}
+#reminders {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: -10px auto 22px;
+}
+#success #remind-done {
+  /* The tick sits in the text, so it stays beside the first word when the
+     sentence wraps. */
+  margin: 6px auto 0;
+  text-wrap: balance;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+#remind-done .icon {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+}
+#success #remind-note {
+  margin: 0 auto;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+/* The finished route: every place reached, no words. */
+#walked {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  max-width: 30rem;
+  margin: 0 auto 22px;
+  padding: 0;
+  list-style: none;
+}
+#walked li {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 5.5rem;
+}
+#walked li + li::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--marker) / 2 - 1.5px);
+  left: calc(-50% + var(--marker) / 2 + 5px);
+  right: calc(50% + var(--marker) / 2 + 5px);
+  height: 3px;
+  border-radius: 2px;
+  background-color: var(--accent);
+}
+#walked .marker {
+  box-shadow:
+    0 0 0 3px var(--paper),
+    inset 0 0 0 2px var(--accent);
+}
+#walked .name {
+  max-width: 100%;
+  color: var(--quiet);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.achievement {
+  display: grid;
+  place-items: center;
+  background-color: var(--accent-bg);
+  color: var(--accent);
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  margin: 0 auto 20px;
+}
+.achievement .icon {
+  width: 35px;
+  height: 35px;
+}
+
+/* Local information and offline instructions. */
+dialog {
+  width: min(94vw, 550px);
+  max-width: none;
+  padding: 0;
+  color: var(--body);
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: var(--curve);
+  box-shadow: var(--shade);
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+#security-modal {
+  width: min(94vw, 57rem);
+}
+dialog::backdrop {
+  background: #071f22a1;
+  backdrop-filter: blur(7px);
+}
+.modal-head {
+  position: sticky;
+  top: 0;
+  flex-wrap: nowrap;
+  background: var(--paper);
+  padding: 17px calc(var(--pad) - 10px) 15px var(--pad);
+  border-bottom: 1px solid var(--line);
+  z-index: 1;
+}
+.modal-head h2 {
+  font-size: 1.4rem;
+}
+.modal-body {
+  padding: 22px var(--pad) var(--pad);
+  font-size: 0.97rem;
+  line-height: 1.58;
+  overflow-wrap: break-word;
+  container: modal / inline-size;
+}
+/* Running text breaks words only where a line is narrower than a long word:
+   with large text on a small screen. */
+@container modal (max-width: 15rem) {
+  .modal-body :is(p, li, h3, summary) {
+    hyphens: auto;
+  }
+}
+@container sheet (max-width: 15rem) {
+  #success p,
+  #scenes > li,
+  .scene,
+  .note,
+  .feedback,
+  #strict-field :is(label, .hint) {
+    hyphens: auto;
+  }
+}
+/* While there is more to read, the text fades out at the bottom edge. At the
+   end the fade rests in the empty padding under the last line. */
+.modal-body::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: var(--pad);
+  margin: 0 calc(-1 * var(--pad)) calc(-1 * var(--pad));
+  background: linear-gradient(color-mix(in srgb, var(--paper) 0%, transparent), var(--paper));
+  pointer-events: none;
+}
+/* While more lies below (set by script), the bottom edge mirrors the header:
+   a divider the text passes under. A fade alone vanishes when the cut falls
+   in the space between two sections. */
+dialog[data-more] .modal-body::after {
+  background: var(--paper);
+  box-shadow:
+    inset 0 1px 0 var(--line),
+    0 -10px 14px -12px color-mix(in srgb, var(--ink) 40%, transparent);
+  /* Opaque, unlike the fade, so it takes the taps meant for what it hides. */
+  pointer-events: auto;
+}
+@media (forced-colors: active) {
+  dialog[data-more] .modal-body::after {
+    border-top: 1px solid CanvasText;
+  }
+}
+.modal-body h3 {
+  margin: 22px 0 6px;
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.modal-body .button {
+  margin-top: 22px;
+  width: 100%;
+}
+.topics .button {
+  margin-top: 14px;
+}
+.topics h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.topics h3 .icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--key);
+}
+/* Two columns where each still holds a comfortable line, so the answer fits
+   on one screen. With large text there is one column. */
+@container modal (min-width: 42rem) {
+  .topics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 34px;
+  }
+  #security-modal .button {
+    width: auto;
+    padding-inline: 26px;
+  }
+}
+#verdict {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.explanation {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: var(--panel);
+}
+.instructions {
+  margin: 16px 0;
+  padding-left: 1.55rem;
+}
+.instructions li {
+  padding-left: 4px;
+  margin-bottom: 10px;
+}
+.instructions li::marker {
+  color: var(--key);
+  font-weight: 700;
+}
+details {
+  margin-top: 12px;
+  scroll-margin-top: 90px;
+}
+summary {
+  color: var(--key);
+  font-weight: 600;
+  padding-block: 12px;
+}
+details > p + p {
+  margin-top: 10px;
+}
+.release {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.release .icon {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: 0.25em;
+  color: var(--key);
+}
+.release a {
+  color: var(--key);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+details .more {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+dl {
+  margin-block: 12px;
+}
+dt {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+dd {
+  background-color: var(--panel);
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin: 4px 0 12px;
+}
+/* Each word of a command moves to the next line whole, so a file name never
+   breaks at its hyphen, unless it is wider than the whole box. */
+dd code > span {
+  display: inline-block;
+  max-width: 100%;
+}
+code {
+  font: 0.9rem var(--mono);
+  word-break: break-word;
+}
+
+@media (hover: hover) {
+  .tools .quiet:hover {
+    background-color: color-mix(in srgb, currentColor 7%, transparent);
+  }
+  .sheet .quiet:enabled:hover,
+  #clear-now:hover,
+  dialog .quiet:hover,
+  .mode-switch [aria-pressed='false']:hover {
+    color: var(--key);
+    background-color: color-mix(in srgb, var(--key) 7%, transparent);
+  }
+  .primary:is(a, :enabled):hover {
+    background-color: var(--action-hover);
+  }
+  button.stop .toggle:hover {
+    border-color: var(--key);
+    background-color: color-mix(in srgb, var(--key) 7%, var(--paper));
+  }
+  .secondary:hover,
+  #groups button:hover {
+    border-color: var(--key);
+    background-color: var(--panel);
+  }
+  #groups button[aria-pressed='true']:hover,
+  .tinted:hover {
+    background-color: var(--accent-hover);
+  }
+  .box:hover {
+    border-color: color-mix(in srgb, var(--key) 50%, var(--edge));
+  }
+  summary:hover {
+    text-decoration: underline;
+  }
+}
+button:enabled:not(.stop):active,
+.button:active {
+  box-shadow: inset 0 0 0 30px #0e46301c;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .button:active .icon {
+    transform: scale(0.93);
+  }
+  #practice:hover .icon {
+    transform: translateX(3px);
+  }
+  .button .icon {
+    transition: transform 0.18s ease;
+  }
+  dialog[open],
+  #hint-panel {
+    animation: enter 0.15s ease-out;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  html {
+    background: white;
+  }
+  body {
+    display: none;
+  }
+}
+
+/* Keep the practice button within reach on short laptop screens. */
+@media (min-width: 761px) and (max-height: 935px) {
+  :root {
+    --pad: 28px;
+    --gap: 21px;
+  }
+  main {
+    margin-top: clamp(18px, calc(15svh - 104px), 46px);
+  }
+  .hero {
+    margin-bottom: 24px;
+  }
+  #privacy {
+    margin-top: 15px;
+  }
+}
+@media (min-width: 761px) and (max-height: 845px) {
+  :root {
+    --pad: 23px;
+    --gap: 18px;
+  }
+  #app {
+    padding-block: 16px 15px;
+  }
+  .hero {
+    margin-bottom: 19px;
+  }
+  h1 {
+    font-size: clamp(2.4rem, 3.55vw, 3rem);
+  }
+  #subtitle {
+    margin-top: 8px;
+    font-size: 1rem;
+  }
+  #result {
+    padding-block: 15px 6px;
+  }
+  #practice-banner {
+    padding-block: 12px;
+  }
+  .trail-art {
+    width: 80px;
+  }
+  #privacy {
+    margin-top: 16px;
+  }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  :root {
+    --pad: 20px;
+    --gap: 15px;
+  }
+  #app {
+    padding-block: 12px;
+  }
+  main {
+    margin-top: 10px;
+  }
+  h1 {
+    font-size: 2.65rem;
+  }
+  .hero {
+    margin-bottom: 19px;
+  }
+  #result {
+    padding-block: 12px 4px;
+  }
+  #properties {
+    margin-top: 2px;
+  }
+  #practice-banner {
+    padding-block: 10px;
+  }
+  .trail-art {
+    width: 76px;
+  }
+  .button {
+    min-height: 48px;
+  }
+  #privacy {
+    margin-top: 14px;
+  }
+}
+/* A narrow tablet: the German header only keeps one row with the short
+   Offline label. */
+@media (min-width: 761px) and (max-width: 830px) {
+  #offline .long {
+    display: none;
+  }
+  #offline .short {
+    display: inline;
+  }
+}
+@media (min-width: 761px) and (max-width: 990px) {
+  #app {
+    padding-inline: 3.8vw;
+  }
+  .hero {
+    margin-inline: 0;
+  }
+  .tools {
+    gap: 5px;
+  }
+  main {
+    max-width: 650px;
+  }
+  :root {
+    --pad: 22px;
+  }
+  #practice-banner {
+    gap: 14px;
+  }
+  .trail-art {
+    width: 76px;
+  }
+  #privacy {
+    width: fit-content;
+    padding: 6px 10px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
+  }
+}
+@media (max-width: 760px) {
+  :root {
+    --pad: 20px;
+    --gap: 18px;
+    --curve: 20px;
+  }
+  #app {
+    padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))
+      max(52px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  }
+  .brand {
+    font-size: 1.4rem;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 35px;
+  }
+  .tools {
+    gap: 2px;
+  }
+  .tools .quiet {
+    padding-inline: 6px;
+    min-width: 44px;
+  }
+  .tools .divider {
+    display: none;
+  }
+  /* Phones: Security and Offline keep words instead of icons, and the
+     motion toggle moves under the page, so every control says what it does. */
+  #security .icon,
+  #offline .icon,
+  #offline .long,
+  #motion {
+    display: none;
+  }
+  #offline .short {
+    display: inline;
+  }
+  #security,
+  #offline {
+    padding-inline: 5px;
+    font-size: 0.9rem;
+  }
+  #source {
+    display: none;
+  }
+  #page-end {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  #motion-end {
+    display: flex;
+    gap: 7px;
+    padding-inline: 12px;
+    color: var(--ink);
+    font-size: 0.84rem;
+    background-color: color-mix(in srgb, var(--paper) 75%, transparent);
+    backdrop-filter: blur(5px);
+  }
+  #motion-end .icon {
+    width: 1.2em;
+    height: 1.2em;
+  }
+  #motion-end span {
+    /* Break the long German word only where it has a soft hyphen. */
+    overflow-wrap: break-word;
+  }
+  .locale {
+    font-size: 0.89rem;
+    gap: 4px;
+  }
+  .locale .icon:first-of-type {
+    display: none;
+  }
+  .locale .icon:last-of-type {
+    margin: 0;
+  }
+  main {
+    margin-top: 20px;
+    max-width: 580px;
+  }
+  .hero {
+    margin: 0 auto 24px;
+  }
+  h1 {
+    font-size: clamp(2rem, 6.8vw, 2.55rem);
+    line-height: 1.07;
+    letter-spacing: -0.047em;
+  }
+  #subtitle {
+    margin: 11px auto 0;
+    max-width: 42ch;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  .mode-switch {
+    padding: 4px;
+  }
+  .mode-switch button {
+    font-size: 0.95rem;
+    gap: 7px;
+  }
+  .mode-switch .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  #result {
+    padding: 15px 16px 5px;
+  }
+  #reveal {
+    margin: -7px -9px 0 0;
+  }
+  .output-row {
+    gap: 6px;
+  }
+  .secret {
+    font-size: 1.32rem;
+  }
+  #properties {
+    margin-top: 0;
+    font-size: 0.83rem;
+  }
+  #strength {
+    --gap: 6px;
+  }
+  .options {
+    gap: 10px;
+    grid-template-columns: 0.9fr 1.25fr 1fr;
+  }
+  .choose select {
+    padding-inline: 10px 24px;
+  }
+  .choose .icon {
+    right: 7px;
+  }
+  .box select {
+    font-size: 1rem;
+  }
+  .stepper select {
+    font-size: 1.05rem;
+  }
+  .actions {
+    gap: 10px;
+  }
+  .button {
+    font-size: 0.95rem;
+    padding-inline: 12px;
+  }
+  #practice-banner {
+    gap: 13px;
+    padding-block: 15px;
+  }
+  .trail-art {
+    width: 68px;
+  }
+  .invitation h2 {
+    font-size: 1.05rem;
+  }
+  .invitation p {
+    font-size: 0.87rem;
+  }
+  #practice {
+    gap: 8px;
+    font-size: 0.92rem;
+  }
+  #privacy {
+    max-width: 90%;
+    gap: 6px;
+    margin-top: 18px;
+    padding: 5px 10px;
+    font-size: 0.81rem;
+    background: color-mix(in srgb, var(--paper) 86%, transparent);
+    border-radius: 12px;
+    width: fit-content;
+  }
+  /* The lock leads the first line instead of standing apart from text that
+     wraps. */
+  #privacy p {
+    display: block;
+  }
+  #privacy p .icon {
+    margin-right: 6px;
+    vertical-align: -0.24em;
+  }
+  #source-end {
+    display: inline-flex;
+    min-height: 44px;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: inherit;
+    border-radius: 8px;
+  }
+  /* A cleared page keeps the GitHub link, which the header has no room for. */
+  #privacy[data-empty] {
+    display: flex;
+  }
+  #privacy[data-empty] p,
+  #privacy[data-empty] #clear-now {
+    display: none;
+  }
+  #groups {
+    gap: 6px;
+  }
+  #groups button {
+    gap: 3px;
+    font-size: 0.9rem;
+  }
+  .modal-head h2 {
+    font-size: 1.25rem;
+  }
+  .modal-head {
+    padding-block: 10px;
+  }
+  .modal-body {
+    padding-block: 16px 20px;
+  }
+}
+@media (max-width: 570px) {
+  /* Phones: a little tighter, so Practice is in view on a 375 × 812 screen. */
+  :root {
+    --pad: 16px;
+    --gap: 13px;
+  }
+  main {
+    margin-top: 14px;
+  }
+  #app {
+    padding-inline: max(13px, env(safe-area-inset-left)) max(13px, env(safe-area-inset-right));
+    padding-top: max(10px, env(safe-area-inset-top));
+  }
+  .topbar {
+    padding-left: 4px;
+    gap: 0;
+  }
+  .brand {
+    font-size: 1.15rem;
+    gap: 5px;
+  }
+  /* Keep clear space between the name and Sicherheit down to 351 px. */
+  #security,
+  #offline,
+  .tools .locale {
+    padding-inline: 4px;
+  }
+  .brand svg {
+    width: 30px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .tools .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .hero {
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: clamp(1.95rem, 8.6vw, 2.45rem);
+  }
+  .mode-switch {
+    padding: 4px;
+  }
+  #subtitle {
+    margin-top: 8px;
+    font-size: 0.925rem;
+    max-width: 34ch;
+  }
+  #result {
+    padding: 11px 12px 5px;
+  }
+  .output-row {
+    gap: 1px;
+  }
+  #reveal {
+    margin: -8px -10px 0 0;
+  }
+  #reveal .icon {
+    width: 1.1875rem;
+    height: 1.1875rem;
+  }
+  .secret {
+    font-size: clamp(1.05rem, 4.7vw, 1.26rem);
+    line-height: 1.55;
+  }
+  #value {
+    min-height: 4.65em;
+  }
+  #value.random {
+    min-height: 1.55em;
+  }
+  #properties {
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 0.775rem;
+    flex-wrap: wrap;
+  }
+  #strength {
+    --gap: 5px;
+  }
+  .signal {
+    height: 0.875rem;
+  }
+  .signal i {
+    width: 0.1875rem;
+  }
+  .dot {
+    margin: 0;
+  }
+  .options {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  #dictionary-note {
+    grid-column: 1 / -1;
+    margin-top: -5px;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+  .options .field:first-child {
+    grid-column: span 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #strict-field {
+    margin-top: -2px;
+  }
+  #strict {
+    margin-top: 1px;
+  }
+  .stepper {
+    width: 48%;
+    min-width: 144px;
+  }
+  .field {
+    gap: 5px;
+  }
+  .field label,
+  #include {
+    font-size: 0.875rem;
+  }
+  .box,
+  #groups button {
+    min-height: 44px;
+  }
+  .box select {
+    font-size: 0.915rem;
+    min-height: 44px;
+  }
+  .stepper select {
+    font-size: 1rem;
+  }
+  .stepper .quiet {
+    margin: 0;
+  }
+  .actions {
+    margin-top: 1px;
+    /* A longer back label, like Learn the groups, takes what it needs. */
+    grid-template-columns: minmax(max-content, 1fr) 1.22fr;
+    gap: 9px;
+  }
+  .button {
+    font-size: 0.895rem;
+    padding: 9px 7px;
+    gap: 6px;
+    min-height: 46px;
+    line-height: 1.26;
+    border-radius: 10px;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+  .button .icon {
+    width: 1.0625rem;
+    height: 1.0625rem;
+  }
+  #practice-banner {
+    gap: 9px 8px;
+    display: grid;
+    grid-template-columns: 44px 1fr auto;
+    padding: 10px 14px 13px 12px;
+  }
+  .trail-art {
+    width: 46px;
+  }
+  .invitation {
+    display: contents;
+  }
+  /* One line at 375 px. Where a longer label leaves too little room, two
+     even lines. */
+  .invitation h2 {
+    align-self: center;
+    font-size: 1.09rem;
+    text-wrap: balance;
+  }
+  .invitation p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: -3px 4px 0;
+  }
+  /* On phones the banner sits below the fold more often than not: Practice
+     gets the same weight as Copy, so it reads as a main action. */
+  #practice {
+    min-height: 44px;
+    padding-inline: 12px;
+    background-color: var(--action);
+    color: var(--on-action);
+  }
+  @media (hover: hover) {
+    #practice:hover {
+      background-color: var(--action-hover);
+    }
+  }
+  #privacy {
+    max-width: 95%;
+    margin-top: 16px;
+  }
+
+  #app:not([data-stage='generator']) #value {
+    font-size: 1rem;
+  }
+  #practice-nav {
+    margin: -6px 0;
+  }
+  #study h2 {
+    font-size: 1.05rem;
+  }
+  #study .actions .icon {
+    display: none;
+  }
+  .entry input {
+    font-size: 1rem;
+    padding: 0 10px;
+  }
+  #feedback {
+    font-size: 0.9rem;
+  }
+  .modal-body {
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 370px) {
+  :root {
+    --pad: 12px;
+    --gap: 13px;
+  }
+  #app {
+    padding-inline: 9px;
+  }
+  .brand {
+    font-size: 1.03rem;
+  }
+  .brand svg {
+    width: 25px;
+  }
+  .mode-switch button {
+    font-size: 0.87rem;
+    gap: 4px;
+  }
+  .button {
+    font-size: 0.835rem;
+  }
+  #practice-banner {
+    grid-template-columns: 39px 1fr auto;
+  }
+  .trail-art {
+    width: 42px;
+  }
+  #practice {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  #properties {
+    font-size: 0.75rem;
+  }
+  #strength {
+    --gap: 3px;
+  }
+  .choose select {
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 570px) {
+  #app {
+    /* Leave the cabin roof below the privacy note on a scrolling phone. */
+    padding-bottom: max(96px, 30vw, env(safe-area-inset-bottom));
+  }
+  #subtitle {
+    max-width: 30ch;
+  }
+  .invitation p {
+    text-wrap: pretty;
+  }
+}
+/* A short phone, which is most phones once the browser's own bars take their
+   share. A tighter hero and card bring the result and Copy into view, and
+   the practice banner starts above the fold. The hero keeps its subtitle and
+   the sun or moon beside it: a single-line hero would put the card over
+   them. */
+@media (max-width: 570px) and (max-height: 760px) {
+  main {
+    margin-top: 10px;
+  }
+  .hero {
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(1.75rem, 7.5vw, 2.1rem);
+  }
+  #subtitle {
+    margin-top: 5px;
+    font-size: 0.9rem;
+  }
+  .secret {
+    line-height: 1.45;
+  }
+  #value {
+    min-height: 4.35em;
+  }
+  .options {
+    row-gap: 4px;
+  }
+  /* The focus ring reaches 6px below a select, and the note's letters start
+     about 3px into its line: 4px of space keeps them apart. */
+  #dictionary-note {
+    margin-top: -1px;
+  }
+  /* Without the note, the checkbox keeps clear of that ring too. */
+  #dictionary-note[hidden] + #strict-field {
+    margin-top: 6px;
+  }
+  :root {
+    --gap: 10px;
+  }
+  #practice-banner {
+    padding-top: 5px;
+  }
+  #result {
+    padding-block: 9px 3px;
+  }
+  .mode-switch {
+    padding: 3px;
+  }
+  .actions {
+    margin-top: 0;
+  }
+  #strict-field .hint {
+    line-height: 1.3;
+  }
+}
+@media (max-width: 350px) {
+  /* The name stays on one line beside its logo: the page and the controls
+     give up a little padding instead. */
+  #app {
+    padding-inline: 6px;
+  }
+  .brand {
+    gap: 5px;
+    font-size: 0.92rem;
+  }
+  .brand svg {
+    width: 20px;
+  }
+  #security,
+  #offline {
+    padding-inline: 4px;
+    font-size: 0.875rem;
+  }
+  .tools .locale {
+    padding-inline: 2px;
+  }
+  /* The theme toggle keeps its full target by reaching into the page's edge,
+     so the name keeps its space. Its focus ring stays inside. */
+  .topbar {
+    margin-right: -6px;
+  }
+  #theme:focus-visible {
+    outline-offset: -3px;
+  }
+  /* Two buttons side by side would break their words here. Stack them. */
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #motion-end {
+    display: none;
+  }
+}
+
+/* The trail adapts to its own width in rem, so enlarged text and a narrow
+   card get the compact layouts too: scenes move under their place, and a
+   status moves under its place when the row gets tight. */
+@container sheet (max-width: 36rem) {
+  #gap-strip {
+    display: grid;
+    gap: 4px;
+  }
+  #gap-caption {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    color: var(--muted);
+  }
+  #gap-line {
+    padding: 5px 10px;
+    border-radius: 10px;
+    background-color: var(--panel);
+    color: var(--muted);
+    font: 500 0.95rem/1.95 var(--mono);
+    font-variant-ligatures: none;
+  }
+  /* A symbol stays on the line of the word before it, unless the two are
+     wider than the whole line. */
+  /* Each word or gap with the separator after it. A space at the end of a
+     group would collapse; it is kept, and a line may break after it. */
+  #gap-line > span {
+    display: inline-block;
+    max-width: 100%;
+    white-space: break-spaces;
+  }
+  #gap-line strong {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  #gap-line .slot {
+    width: 2.6rem;
+    height: 1.35rem;
+    margin-inline: 1px;
+    vertical-align: -0.3em;
+  }
+  #gap-line .slot.digit {
+    width: 1.2rem;
+  }
+  /* After a check, the gaps of the places to look at again, as in the places. */
+  #gap-line .slot[data-mark='missed'] {
+    border: 2px solid var(--error);
+    background-color: var(--error-bg);
+  }
+  #gap-line .slot[data-mark='typing'] {
+    border: 2px solid var(--detail);
+  }
+  #gap-line[data-stale] .slot[data-mark] {
+    opacity: 0.55;
+  }
+  #gap-line .symbol {
+    min-width: 1.4em;
+    margin-inline: 2px;
+    line-height: 1.35;
+  }
+  #scenes:not(.chunks) > li {
+    --row: 0.55rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #scenes .scene,
+  #scenes .pattern,
+  #scenes .prompt {
+    grid-column: 1;
+    padding: 0 0 0 calc(var(--marker) + 12px);
+  }
+  #scenes .scene {
+    margin-top: -3px;
+  }
+  .stop {
+    grid-template-columns: var(--marker) minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'marker label slots toggle'
+      '. status status status';
+    column-gap: 10px;
+    padding-block: 2px 4px;
+  }
+  .status {
+    font-size: 0.85rem;
+    margin-top: -6px;
+  }
+  .slot {
+    width: 2.75rem;
+  }
+  .slot.digit {
+    width: 1.5rem;
+  }
+  #stops.gaps > li {
+    grid-template-columns: var(--marker) auto minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  #stops.gaps .status {
+    grid-area: 1 / 3;
+    margin-top: 0;
+    padding-top: 6px;
+  }
+  #stops.gaps :is(.scene, .slots) {
+    grid-area: 2 / 2 / 3 / -1;
+  }
+  #stops.gaps .pattern {
+    grid-area: 3 / 2 / 4 / -1;
+  }
+  #stops.gaps li:has(.pattern) .status {
+    grid-area: 1 / 3;
+  }
+}
+/* The slots move under the place name before the name would have to break:
+   sooner with two words and the digit than with two words. */
+@container sheet (max-width: 20rem) {
+  #stops[data-slots='3']:not(.gaps) .stop {
+    grid-template-columns: var(--marker) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'marker label toggle'
+      '. slots slots'
+      '. status status';
+  }
+  #stops[data-slots='3']:not(.gaps) .stop .slots {
+    margin-block: 2px 6px;
+  }
+}
+@container sheet (max-width: 18rem) {
+  #stops:not(.gaps) .stop {
+    grid-template-columns: var(--marker) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'marker label toggle'
+      '. slots slots'
+      '. status status';
+  }
+  #stops:not(.gaps) .stop .slots {
+    margin-block: 2px 6px;
+  }
+}
+@container sheet (max-width: 14rem) {
+  .stop {
+    grid-template-columns: var(--marker) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'marker label toggle'
+      '. slots slots'
+      '. status status';
+  }
+  .stop .slots {
+    margin-block: 2px 6px;
+  }
+  .toggle > :not(.icon) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #stops.gaps > li {
+    grid-template-columns: var(--marker) minmax(0, 1fr);
+  }
+  #stops.gaps .status {
+    grid-area: 2 / 2;
+    padding-top: 0;
+  }
+  #stops.gaps :is(.scene, .slots) {
+    grid-area: 3 / 2;
+  }
+  #stops.gaps .pattern {
+    grid-area: 4 / 2;
+  }
+  #stops.gaps li:has(.pattern) .status {
+    grid-area: 2 / 2;
+  }
+  #walked .name {
+    font-size: 0.7rem;
+  }
+}
+
+/* Narrower still, the place name takes the whole first line, and the hint
+   button moves down beside the slots. */
+@container sheet (max-width: 12rem) {
+  #stops:not(.gaps) .stop,
+  #stops[data-slots]:not(.gaps) .stop {
+    grid-template-areas:
+      'marker label label'
+      '. slots toggle'
+      'status status status';
+  }
+  /* The status starts right beside the path instead of past the marker, so
+     "Something's missing" fits with large text. */
+  #stops.gaps .status,
+  #stops.gaps li:has(.pattern) .status {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+  #stops.path .status {
+    padding-inline-start: calc(var(--marker) / 2 + 0.5rem);
+  }
+}
+
+/* With a large user font the available space in ems can be much smaller
+   than the viewport in pixels. Stack the controls before labels collide. */
+@container passtale (max-width: 32rem) {
+  .tools .divider {
+    display: none;
+  }
+  .tools .quiet {
+    min-width: 44px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .options,
+  .actions,
+  #practice-banner {
+    min-width: 0;
+  }
+  .mode-switch button {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+}
+@container passtale (max-width: 22rem) {
+  .stepper select {
+    min-width: 2.4em;
+  }
+  .stepper {
+    min-width: max(144px, calc(90px + 2.6rem));
+  }
+  #properties {
+    flex-wrap: wrap;
+  }
+  #practice-banner {
+    overflow-wrap: break-word;
+  }
+}
+@container passtale (max-width: 18rem) {
+  /* Two places per row, so no place name breaks inside a word. */
+  #walked {
+    flex-wrap: wrap;
+    row-gap: 14px;
+  }
+  #walked li {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+  #walked li + li::before {
+    display: none;
+  }
+  .topbar {
+    justify-content: center;
+    gap: 0;
+  }
+  .tools {
+    justify-content: center;
+    margin-inline: auto;
+  }
+  .mode-switch,
+  .options,
+  .actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .options .field:first-child,
+  #group-field,
+  #dictionary-note {
+    grid-column: auto;
+  }
+  .options .field:first-child {
+    flex-wrap: wrap;
+  }
+  #groups {
+    grid-template-columns: 1fr 1fr;
+  }
+  #practice-banner {
+    grid-template-columns: auto 1fr;
+  }
+  .invitation p {
+    grid-row: auto;
+  }
+  #practice {
+    grid-column: 1 / -1;
+  }
+  .box select {
+    min-height: 1.7em;
+  }
+  .button,
+  .mode-switch button,
+  #groups button {
+    padding-block: 10px;
+  }
+  .quiet,
+  #result,
+  .hero,
+  h2,
+  #practice-banner {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+}

@@ -1,0 +1,83 @@
+<div id="landscape" aria-hidden="true">
+  <div class="painting">
+    <div class="atmosphere">
+      <div class="flock near">
+        <svg viewBox="0 0 134 74" preserveAspectRatio="none">
+          <defs>
+            <!-- Each wing pivots at the shoulder. The second one is mirrored. -->
+            <path id="wing" d="M-1 0Q4-7 16-8C9-6 4-4 1 1L0 2Z" />
+          </defs>
+          <g transform="translate(48 54) rotate(-13)">
+            <g class="gull">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+          <g transform="translate(27 20) scale(.38) rotate(10)">
+            <g class="gull high">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+          <g transform="translate(81 29) scale(.71) rotate(8)" class="wide-only">
+            <g class="gull mid">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+          <g transform="translate(105 43) scale(.5) rotate(13)">
+            <g class="gull last">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="flock far wide-only">
+        <svg viewBox="0 0 103 88" preserveAspectRatio="none">
+          <g transform="translate(74 29) scale(.85) rotate(-15)">
+            <g class="gull mid">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+          <g transform="translate(41 44) scale(.36) rotate(6)">
+            <g class="gull last">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+          <g transform="translate(27 67) scale(.53) rotate(12)">
+            <g class="gull high">
+              <use href="#wing" />
+              <g transform="scale(-1 1)"><use href="#wing" /></g>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="stars">
+        <i class="star"></i>
+        <i class="star"></i>
+        <i class="star"></i>
+        <i class="star wide-only"></i>
+      </div>
+      <svg class="chimney" viewBox="0 0 140 148" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="wisp" x2="0" y2="1">
+            <stop stop-color="#fff9dd" stop-opacity="0" />
+            <stop offset=".44" stop-color="#fff9dd" stop-opacity=".38" />
+            <stop offset="1" stop-color="#fff9dd" stop-opacity="0" />
+          </linearGradient>
+          <!-- Trace the plume in the original illustration, from pot to treetops. -->
+          <clipPath id="smoke">
+            <path d="M117 134C117 112 75 119 80 87S42 54 34 8C50 52 95 50 88 86S125 100 123 134Z" />
+          </clipPath>
+        </defs>
+        <g clip-path="url(#smoke)">
+          <rect y="134" width="140" height="65" fill="url(#wisp)" />
+          <rect y="134" width="140" height="65" fill="url(#wisp)" />
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
