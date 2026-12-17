@@ -23,11 +23,11 @@
     "format:check": "prettier --check src/*.ts src/locales/*.ts src/*.css src/*.html scripts/*.ts tests/*.ts .github/*.yml .github/workflows/*.yml deploy/package.json deploy/wrangler.jsonc docs/*.md"
   },
   "devDependencies": {
-    "@types/node": "24.19.5",
+    "@types/node": "26.6.11",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "playwright-core": "1.63.0",
+    "playwright-core": "1.66.0",
     "prettier": "3.10.2",
-    "typescript": "5.9.3"
+    "typescript": "7.0.2"
   }
 }
